@@ -12,8 +12,6 @@ import {
   Divider,
   List,
   ListItem,
-  TextField,
-  InputAdornment,
   Stack,
   Tooltip,
 } from "@mui/material";
@@ -28,7 +26,6 @@ import {
   TaskAlt as TaskAltIcon,
   CheckBox as CheckBoxIcon,
   PlusOne as PlusOneIcon,
-  Search as SearchIcon,
   Inventory2 as EmptyIcon,
   Category as CategoryIcon,
   Delete as DeleteIcon,
@@ -45,7 +42,7 @@ import { useAlert } from "@/hooks/Alert.jsx";
 
 // ---- COMPONENTS ----
 import { LoadingComponent } from "@/components/LoadingComponent/LoadingComponent.jsx";
-import { CustomOptionNavBar } from "./CustomOptionNavBar/CustomOptionNavBar.jsx";
+import { AdminCustomOptionNavbar } from "./AdminCustomOptionNavbar/AdminCustomOptionNavbar.jsx";
 import { ModalCreateCustomOption } from "@/components/PanelComponents/ModalCreateCustomOption/ModalCreateCustomOption.jsx";
 import { ModalAssignProductsCustomOption } from "@/components/PanelComponents/ModalAssignProductsCustomOption/ModalAssignProductsCustomOption.jsx";
 import { ModalDeleteCustomOption } from "./ModalDeleteCustomOption/ModalDeleteCustomOption.jsx";
@@ -68,7 +65,6 @@ const buttonStyle = {
 };
 const chipStyle = {
   fontFamily: "fontFamily.secondary",
-  color: "text.primary",
 };
 // ----------------
 
@@ -306,30 +302,19 @@ export const CustomOptionPanel = ({ user }) => {
       }}
     >
       <Box sx={{ width: "100%" }}>
-        <CustomOptionNavBar
+        <AdminCustomOptionNavbar
           handleRefresh={fetchCustomOptions}
           addCustom={openCreateDialog}
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
         />
-
-        <Typography
-          variant="subtitle1"
-          sx={{
-            fontFamily: "fontFamily.secondary",
-            color: "text.primary",
-            mb: 1,
-          }}
-        >
-          Personaliza tu menú agregandole opciones a tus productos para
-          acompañar, agregar o quitar (ingredientes - productos - u otros) según
-          el criterio de tus clientes.
-        </Typography>
 
         <Paper
           elevation={0}
           sx={{
             p: 2,
             mb: 2,
-            bgcolor: "background.paper",
+            bgcolor: "background.main",
             border: "1px solid",
             borderColor: "rgba(184, 182, 186, 0.22)",
             borderRadius: 2,
@@ -339,72 +324,78 @@ export const CustomOptionPanel = ({ user }) => {
             sx={{
               display: "grid",
               gridTemplateColumns: {
-                xs: "1fr",
-                md: "1.4fr 1fr 1fr",
+                xs: "minmax(0, 1fr)",
+                lg: "repeat(2, minmax(0, 1fr))",
               },
               gap: 1.5,
               alignItems: "center",
             }}
           >
-            <TextField
-              fullWidth
-              size="small"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar opción, item o producto..."
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon color="primary" />
-                  </InputAdornment>
-                ),
-              }}
-            />
-
-            <Stack direction="row" spacing={1} flexWrap="wrap">
+            <Stack
+              direction="row"
+              spacing={1}
+              useFlexGap
+              flexWrap="wrap"
+              alignItems="center"
+            >
               <Typography
                 variant="caption"
                 sx={{ fontFamily: "fontFamily.secondary" }}
               >
                 Tipo:
               </Typography>
+
               <Chip
                 label="Todas"
                 clickable
                 color={typeFilter === "all" ? "primary" : "default"}
+                variant={typeFilter === "all" ? "filled" : "outlined"}
                 onClick={() => setTypeFilter("all")}
                 sx={chipStyle}
               />
+
               <Chip
                 label="Única"
                 clickable
                 color={typeFilter === "unique" ? "primary" : "default"}
+                variant={typeFilter === "unique" ? "filled" : "outlined"}
                 onClick={() => setTypeFilter("unique")}
                 sx={chipStyle}
               />
+
               <Chip
                 label="Múltiple"
                 clickable
                 color={typeFilter === "checkbox" ? "primary" : "default"}
+                variant={typeFilter === "checkbox" ? "filled" : "outlined"}
                 onClick={() => setTypeFilter("checkbox")}
                 sx={chipStyle}
               />
+
               <Chip
                 label="Incrementable"
                 clickable
                 color={typeFilter === "extra" ? "primary" : "default"}
+                variant={typeFilter === "extra" ? "filled" : "outlined"}
                 onClick={() => setTypeFilter("extra")}
                 sx={chipStyle}
               />
             </Stack>
 
-            <Stack direction="row" spacing={1} flexWrap="wrap">
+            <Stack
+              direction="row"
+              spacing={1}
+              useFlexGap
+              flexWrap="wrap"
+              alignItems="center"
+            >
               <Typography
                 variant="caption"
                 sx={{ fontFamily: "fontFamily.secondary" }}
               >
                 Mostrar:
               </Typography>
+
               <Chip
                 label="Todas"
                 clickable
@@ -413,6 +404,7 @@ export const CustomOptionPanel = ({ user }) => {
                 onClick={() => setRelationFilter("all")}
                 sx={chipStyle}
               />
+
               <Chip
                 label="Con productos"
                 clickable
@@ -425,6 +417,7 @@ export const CustomOptionPanel = ({ user }) => {
                 onClick={() => setRelationFilter("withProducts")}
                 sx={chipStyle}
               />
+
               <Chip
                 label="Sin productos"
                 clickable
@@ -454,14 +447,16 @@ export const CustomOptionPanel = ({ user }) => {
             }}
           >
             <EmptyIcon sx={{ fontSize: 44, color: "text.secondary", mb: 1 }} />
+
             <Typography
               sx={{
                 fontFamily: "fontFamily.primary",
                 color: "text.primary",
               }}
             >
-              No se encontraron personalizaciónes
+              No se encontraron personalizaciones
             </Typography>
+
             <Typography
               sx={{
                 fontFamily: "fontFamily.secondary",
@@ -782,6 +777,7 @@ export const CustomOptionPanel = ({ user }) => {
                           );
                         })}
                       </List>
+
                       {hiddenProductsCount > 0 && (
                         <Typography
                           variant="body2"
@@ -811,6 +807,7 @@ export const CustomOptionPanel = ({ user }) => {
         showAlert={showAlert}
         onSaved={onSaved}
       />
+
       <ModalAssignProductsCustomOption
         open={assignModal.open}
         option={assignModal.option}

@@ -47,6 +47,11 @@ import { useAlert } from "@/hooks/Alert.jsx";
 
 // ---- STYLES ----
 const drawerWidth = 260;
+const statsReportTypes = {
+  4: "daily",
+  41: "monthly",
+  42: "categories",
+};
 // ----------------
 
 export const AdminPanel = () => {
@@ -55,6 +60,7 @@ export const AdminPanel = () => {
 
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState(1);
+  const statsReportType = statsReportTypes[activeTab];
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleDrawerToggle = () => {
@@ -246,8 +252,8 @@ export const AdminPanel = () => {
           {activeTab === 21 && <ProductPanel user={user} />}
           {activeTab === 22 && <CustomOptionPanel user={user} />}
           {activeTab === 3 && <UserPointsRestaurantPanel user={user} />}
-          {(activeTab === 4 || activeTab === 41 || activeTab === 42) && (
-            <StatsPanel user={user} externalView={activeTab} />
+          {statsReportType && (
+            <StatsPanel user={user} reportType={statsReportType} />
           )}
           {[5, 51, 52, 53, 54].includes(activeTab) && (
             <RiderPanel user={user} externalView={activeTab} />

@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import {
   Box,
   FormControl,
-  InputLabel,
   MenuItem,
   Paper,
   Select,
@@ -16,128 +15,58 @@ import {
   TableHead,
   TableRow,
   Typography,
+  Tooltip,
+  IconButton,
+  InputLabel,
 } from "@mui/material";
 // ICONS
 import {
+  Refresh as RefreshIcon,
   Category as CategoryIcon,
-  LocalDrink as LocalDrinkIcon,
   RestaurantMenu as RestaurantMenuIcon,
   Sell as SellIcon,
-  Fastfood as FastfoodIcon,
 } from "@mui/icons-material";
 // ---------------------
+
+// ---- Shared ----
+import { SummaryMetric } from "./shared/SummaryMetric.jsx";
+import { ReportTableCard } from "./shared/ReportTableCard.jsx";
+// ----------------
 
 // ---- UTILS ----
 import { formatCurrency } from "@/utils/orderCalculations.js";
 import {
   buildCategoryRows,
-  buildCustomOptionCategoryRows,
-  buildFriesSummary,
   buildCustomOptionGroupsForTables,
-  buildDrinkRows,
   buildTopCustomOptionsRows,
 } from "@/utils/statsReportUtils.js";
 // ---------------
 
 const tableHeadStyle = {
-  color: "primary.main",
-  textAlign: "center",
   fontFamily: "fontFamily.primary",
+  textAlign: "center",
+  textTransform: "uppercase",
+  color: "primary.main",
 };
 
 const tableBodyStyle = {
-  color: "text.primary",
-  textAlign: "center",
   fontFamily: "fontFamily.secondary",
+  textAlign: "center",
+  color: "text.primary",
 };
 
 const getMonthLabel = (stats) =>
   `${stats?.date?.monthName || "Mes"} - ${stats?.date?.year || ""}`;
 
-const SummaryMetric = ({ icon, label, value }) => (
-  <Paper
-    elevation={0}
-    sx={{
-      p: 2,
-      border: "1px solid",
-      borderColor: "divider",
-      bgcolor: "background.paper",
-      minHeight: 96,
-    }}
-  >
-    <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
-      {icon}
-      <Typography
-        variant="body2"
-        sx={{
-          fontFamily: "fontFamily.primary",
-          color: "primary.main",
-        }}
-      >
-        {label}
-      </Typography>
-    </Box>
-    <Typography
-      variant="h5"
-      sx={{
-        fontFamily: "fontFamily.terciary",
-        color: "text.primary",
-      }}
-    >
-      {value}
-    </Typography>
-  </Paper>
-);
-
-const ReportTableCard = ({ title, children, maxHeight = 360 }) => (
-  <Paper
-    sx={{
-      width: "100%",
-      borderRadius: 2,
-      overflow: "hidden",
-      bgcolor: "background.paper",
-      border: "1px solid",
-      borderColor: "divider",
-    }}
-  >
-    <Typography
-      variant="h6"
-      sx={{
-        fontFamily: "fontFamily.primary",
-        color: "text.primary",
-        textAlign: "center",
-        px: 2,
-        py: 1.5,
-        borderBottom: "1px solid",
-        borderColor: "divider",
-        bgcolor: "background.paper",
-      }}
-    >
-      {title}
-    </Typography>
-
-    <TableContainer
-      sx={{
-        maxHeight,
-        overflowX: "auto",
-        "&::-webkit-scrollbar": {
-          height: 8,
-          width: 8,
-        },
-        "&::-webkit-scrollbar-thumb": {
-          bgcolor: "primary.main",
-          borderRadius: 2,
-        },
-      }}
-    >
-      {children}
-    </TableContainer>
-  </Paper>
-);
-
-export const CategorySalesReport = ({ monthlyStats }) => {
+export const CategorySalesReport = ({
+  monthlyStats = [],
+  handleRefresh,
+  refreshing = false,
+}) => {
   const isElectronApp =
     typeof window !== "undefined" && Boolean(window.electronAPI);
+
+  const [selectedGroup, setSelectedGroup] = useState("all");
   const [selectedMonthKey, setSelectedMonthKey] = useState("");
 
   const reportOptions = useMemo(
@@ -150,43 +79,47 @@ export const CategorySalesReport = ({ monthlyStats }) => {
     [monthlyStats],
   );
 
+  const activeMonthKey = reportOptions.some(
+    (option) => option.key === selectedMonthKey,
+  )
+    ? selectedMonthKey
+    : reportOptions[0]?.key || "";
+
   const selectedReport = useMemo(() => {
     if (reportOptions.length === 0) return null;
     return (
-      reportOptions.find((option) => option.key === selectedMonthKey)?.stats ||
+      reportOptions.find((option) => option.key === activeMonthKey)?.stats ||
       reportOptions[0].stats
     );
-  }, [reportOptions, selectedMonthKey]);
+  }, [reportOptions, activeMonthKey]);
 
   const categoryRows = useMemo(
     () => buildCategoryRows(selectedReport?.productsByCategory || {}),
     [selectedReport],
   );
 
-  const drinkRows = useMemo(
-    () =>
-      buildDrinkRows({
-        productsByCategory: selectedReport?.productsByCategory || {},
-        groupedCustomOptionsNormalized:
-          selectedReport?.groupedCustomOptionsNormalized || [],
-        groupedCustomOptions: selectedReport?.groupedCustomOptions || [],
-      }),
-    [selectedReport],
-  );
+  const activitySummaries = useMemo(() => {
+    const groups = selectedReport?.groupedCustomOptionsNormalized || [];
 
-  const customOptionCategoryRows = useMemo(
-    () =>
-      buildCustomOptionCategoryRows(
-        selectedReport?.groupedCustomOptionsNormalized || [],
-      ),
-    [selectedReport],
-  );
+    const labels = new Map(
+      (selectedReport?.reportConfig?.categories || []).map(({ key, label }) => [
+        key,
+        label,
+      ]),
+    );
 
-  const friesSummary = useMemo(
-    () =>
-      buildFriesSummary(selectedReport?.groupedCustomOptionsNormalized || []),
-    [selectedReport],
-  );
+    const keys = selectedReport?.reportConfig?.summaryGroups || ["fries"];
+
+    return keys.map((key) => {
+      const group = groups.find((entry) => entry.key === key);
+
+      return {
+        key,
+        label: labels.get(key) || group?.label || key,
+        quantity: Number(group?.effectiveQuantity ?? group?.quantity ?? 0),
+      };
+    });
+  }, [selectedReport]);
 
   const customOptionGroupsForTables = useMemo(
     () =>
@@ -195,6 +128,20 @@ export const CategorySalesReport = ({ monthlyStats }) => {
       ),
     [selectedReport],
   );
+
+  // Un refresco puede quitar el grupo seleccionado del mes actual.
+  const activeGroup = customOptionGroupsForTables.some(
+    (group) => group.key === selectedGroup,
+  )
+    ? selectedGroup
+    : "all";
+
+  const visibleCustomOptionGroups = useMemo(() => {
+    if (activeGroup === "all") return customOptionGroupsForTables;
+    return customOptionGroupsForTables.filter(
+      (group) => group.key === activeGroup,
+    );
+  }, [customOptionGroupsForTables, activeGroup]);
 
   const topCustomOptions = useMemo(
     () => buildTopCustomOptionsRows(selectedReport?.groupedCustomOptions || []),
@@ -208,17 +155,38 @@ export const CategorySalesReport = ({ monthlyStats }) => {
 
   if (!selectedReport) {
     return (
-      <Typography
-        sx={{
-          display: "flex",
-          justifyContent: "center",
-          width: "100%",
-          paddingTop: "10rem",
-          fontFamily: "fontFamily.primary",
-        }}
-      >
-        NO HAY REPORTES MENSUALES DISPONIBLES.
-      </Typography>
+      <Paper sx={{ p: 2, width: "100%", bgcolor: "background.main" }}>
+        {!refreshing && (
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            <Tooltip title="Actualizar ventas">
+              <Box component="span">
+                <IconButton
+                  aria-label="Actualizar ventas"
+                  onClick={handleRefresh}
+                  disabled={refreshing || typeof handleRefresh !== "function"}
+                  sx={{ color: "primary.main" }}
+                >
+                  <RefreshIcon fontSize="medium" />
+                </IconButton>
+              </Box>
+            </Tooltip>
+
+            <Typography
+              sx={{ fontFamily: "fontFamily.primary", fontSize: "1.2rem" }}
+            >
+              REPORTE DE VENTAS POR CATEGORIA
+            </Typography>
+          </Box>
+        )}
+
+        <Typography
+          sx={{ py: 3, textAlign: "center", fontFamily: "fontFamily.primary" }}
+        >
+          {refreshing
+            ? "CARGANDO REPORTES MENSUALES..."
+            : "NO HAY REPORTES MENSUALES DISPONIBLES."}
+        </Typography>
+      </Paper>
     );
   }
 
@@ -240,7 +208,7 @@ export const CategorySalesReport = ({ monthlyStats }) => {
           mb: 2,
           border: "1px solid",
           borderColor: "divider",
-          bgcolor: "background.paper",
+          bgcolor: "background.main",
         }}
       >
         <Stack
@@ -249,36 +217,56 @@ export const CategorySalesReport = ({ monthlyStats }) => {
           alignItems={{ xs: "stretch", md: "center" }}
           justifyContent="space-between"
         >
-          <Box>
-            <Typography
-              variant="h6"
-              sx={{
-                fontFamily: "fontFamily.primary",
-                color: "text.primary",
-              }}
-            >
-              REPORTE DE VENTAS POR CATEGORIA
-            </Typography>
-            <Typography
-              variant="body2"
-              sx={{
-                fontFamily: "fontFamily.secondary",
-                color: "text.secondary",
-              }}
-            >
-              Datos calculados con pedidos finalizados del mes seleccionado.
-            </Typography>
+          <Box sx={{ display: "flex", flexDirection: "row", gap: 1 }}>
+            <Tooltip title="Actualizar ventas">
+              <Box component="span">
+                <IconButton
+                  aria-label="Actualizar ventas"
+                  onClick={handleRefresh}
+                  disabled={refreshing || typeof handleRefresh !== "function"}
+                  sx={{ color: "primary.main" }}
+                >
+                  <RefreshIcon fontSize="medium" />
+                </IconButton>
+              </Box>
+            </Tooltip>
+
+            <Box sx={{ display: "flex", flexDirection: "column" }}>
+              <Typography
+                sx={{
+                  fontFamily: "fontFamily.primary",
+                  fontSize: "1.2rem",
+                  color: "text.primary",
+                }}
+              >
+                REPORTE DE VENTAS POR CATEGORIA
+              </Typography>
+
+              <Typography
+                variant="body2"
+                sx={{
+                  fontFamily: "fontFamily.secondary",
+                  color: "text.secondary",
+                }}
+              >
+                Datos calculados con pedidos finalizados del mes seleccionado.
+              </Typography>
+            </Box>
           </Box>
 
           <FormControl sx={{ minWidth: { xs: "100%", md: 260 } }}>
             <InputLabel id="category-report-month-label">
               Mes del reporte
             </InputLabel>
+
             <Select
               labelId="category-report-month-label"
-              value={selectedMonthKey || reportOptions[0]?.key || ""}
+              value={activeMonthKey}
               label="Mes del reporte"
-              onChange={(event) => setSelectedMonthKey(event.target.value)}
+              onChange={(event) => {
+                setSelectedMonthKey(event.target.value);
+                setSelectedGroup("all");
+              }}
               sx={{
                 fontFamily: "fontFamily.secondary",
                 color: "text.primary",
@@ -307,51 +295,38 @@ export const CategorySalesReport = ({ monthlyStats }) => {
         }}
       >
         <SummaryMetric
-          icon={<SellIcon color="primary" />}
-          label="Venta total"
-          value={formatCurrency(selectedReport?.totalAmount || 0)}
-        />
-        <SummaryMetric
           icon={<RestaurantMenuIcon color="primary" />}
           label="Unidades vendidas"
           value={selectedReport?.totalProductsSold || 0}
         />
         <SummaryMetric
-          icon={<CategoryIcon color="primary" />}
-          label="Categorias con venta"
-          value={categoryRows.length}
+          icon={<SellIcon color="primary" />}
+          label="Venta total"
+          value={formatCurrency(selectedReport?.totalAmount || 0)}
         />
-        <SummaryMetric
-          icon={<FastfoodIcon color="primary" />}
-          label="Papas vendidas"
-          value={friesSummary.quantity}
-        />
-        <SummaryMetric
-          icon={<LocalDrinkIcon color="primary" />}
-          label="Tipos de bebida"
-          value={drinkRows.length}
-        />
+        {activitySummaries.map((summary) => (
+          <SummaryMetric
+            key={summary.key}
+            icon={<CategoryIcon color="primary" />}
+            label={summary.label}
+            value={summary.quantity}
+          />
+        ))}
       </Box>
 
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", xl: "1.2fr 0.8fr" },
-          gap: 2,
-        }}
-      >
+      <Stack spacing={2} sx={{ width: "100%" }}>
         <Paper
           sx={{
             width: "100%",
             borderRadius: 2,
             overflow: "hidden",
-            bgcolor: "background.paper",
+            bgcolor: "background.main",
           }}
         >
           <Typography
-            variant="h6"
             sx={{
               fontFamily: "fontFamily.primary",
+              fontSize: "1.2rem",
               color: "text.primary",
               textAlign: "center",
               m: 2,
@@ -361,7 +336,13 @@ export const CategorySalesReport = ({ monthlyStats }) => {
           </Typography>
 
           <TableContainer sx={{ overflowX: "auto" }}>
-            <Table sx={{ minWidth: 620 }}>
+            <Table
+              sx={{
+                minWidth: 620,
+                border: "1px solid",
+                borderColor: "background.main",
+              }}
+            >
               <TableHead sx={{ bgcolor: "background.paper" }}>
                 <TableRow>
                   <TableCell sx={tableHeadStyle}>CATEGORIA</TableCell>
@@ -372,10 +353,10 @@ export const CategorySalesReport = ({ monthlyStats }) => {
                   </TableCell>
                 </TableRow>
               </TableHead>
+
               <TableBody sx={{ bgcolor: "background.default" }}>
                 {categoryRows.map((row) => {
                   const topProduct = row.products[0];
-
                   return (
                     <TableRow key={row.categoryName}>
                       <TableCell sx={tableBodyStyle}>
@@ -403,55 +384,137 @@ export const CategorySalesReport = ({ monthlyStats }) => {
         <Paper
           sx={{
             width: "100%",
+            mt: 2,
             borderRadius: 2,
             overflow: "hidden",
-            bgcolor: "background.paper",
+            bgcolor: "background.main",
           }}
         >
           <Typography
-            variant="h6"
             sx={{
               fontFamily: "fontFamily.primary",
+              fontSize: "1.2rem",
               color: "text.primary",
               textAlign: "center",
               m: 2,
             }}
           >
-            BEBIDAS POR TIPO
+            TOP 10 PRODUCTOS DEL MES
           </Typography>
 
           <TableContainer sx={{ overflowX: "auto" }}>
-            <Table sx={{ minWidth: 560 }}>
+            <Table
+              sx={{
+                minWidth: 600,
+                border: "1px solid",
+                borderColor: "background.main",
+              }}
+            >
               <TableHead sx={{ bgcolor: "background.paper" }}>
                 <TableRow>
-                  <TableCell sx={tableHeadStyle}>BEBIDA</TableCell>
-                  <TableCell sx={tableHeadStyle}>CANT.</TableCell>
-                  <TableCell sx={tableHeadStyle}>ORIGEN</TableCell>
+                  <TableCell sx={tableHeadStyle}>PRODUCTO</TableCell>
+                  <TableCell sx={tableHeadStyle}>UNIDADES</TableCell>
                   <TableCell sx={tableHeadStyle}>TOTAL</TableCell>
                 </TableRow>
               </TableHead>
+
               <TableBody sx={{ bgcolor: "background.default" }}>
-                {drinkRows.length > 0 ? (
-                  drinkRows.map((drink) => (
-                    <TableRow key={drink.name}>
+                {topProducts.map((product, index) => (
+                  <TableRow
+                    key={JSON.stringify([
+                      product.key ||
+                        product.productId ||
+                        product.id ||
+                        product.name,
+                      index,
+                    ])}
+                  >
+                    <TableCell sx={tableBodyStyle}>
+                      {product.name.toUpperCase()}
+                    </TableCell>
+                    <TableCell sx={tableBodyStyle}>
+                      {product.quantity}
+                    </TableCell>
+                    <TableCell sx={tableBodyStyle}>
+                      {formatCurrency(product.totalPrice)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </Paper>
+
+        <Paper
+          sx={{
+            width: "100%",
+            mt: 2,
+            borderRadius: 2,
+            overflow: "hidden",
+            bgcolor: "background.main",
+          }}
+        >
+          <Typography
+            sx={{
+              fontFamily: "fontFamily.primary",
+              fontSize: "1.2rem",
+              color: "text.primary",
+              textAlign: "center",
+              m: 2,
+            }}
+          >
+            TOP 10 EXTRAS / OPCIONES
+          </Typography>
+
+          <TableContainer sx={{ overflowX: "auto" }}>
+            <Table
+              sx={{
+                minWidth: 640,
+                border: "1px solid",
+                borderColor: "background.main",
+              }}
+            >
+              <TableHead sx={{ bgcolor: "background.paper" }}>
+                <TableRow>
+                  <TableCell sx={tableHeadStyle}>ITEM</TableCell>
+                  <TableCell sx={tableHeadStyle}>CANT.</TableCell>
+                  <TableCell sx={tableHeadStyle}>OPCIONES</TableCell>
+                  <TableCell sx={tableHeadStyle}>TOTAL ADICIONALES</TableCell>
+                </TableRow>
+              </TableHead>
+
+              <TableBody sx={{ bgcolor: "background.default" }}>
+                {topCustomOptions.length > 0 ? (
+                  topCustomOptions.slice(0, 10).map((option, index) => (
+                    <TableRow
+                      key={JSON.stringify([
+                        option.key || option.itemId || option.name,
+                        index,
+                      ])}
+                    >
                       <TableCell sx={tableBodyStyle}>
-                        {drink.name.toUpperCase()}
+                        {String(option.name || "").toUpperCase()}
                       </TableCell>
+
                       <TableCell sx={tableBodyStyle}>
-                        {drink.quantity}
+                        {option.quantity}
                       </TableCell>
+
                       <TableCell sx={tableBodyStyle}>
-                        {drink.sourcesLabel}
+                        {option.optionNames?.length > 0
+                          ? option.optionNames.join(", ")
+                          : "-"}
                       </TableCell>
+
                       <TableCell sx={tableBodyStyle}>
-                        {formatCurrency(drink.totalAmount)}
+                        {formatCurrency(option.totalCost || 0)}
                       </TableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
                     <TableCell colSpan={4} sx={tableBodyStyle}>
-                      NO HAY BEBIDAS DETECTADAS EN ESTE MES.
+                      NO HAY EXTRAS DETECTADOS EN ESTE PERIODO.
                     </TableCell>
                   </TableRow>
                 )}
@@ -459,214 +522,134 @@ export const CategorySalesReport = ({ monthlyStats }) => {
             </Table>
           </TableContainer>
         </Paper>
-      </Box>
 
-      <Box sx={{ mt: 2 }}>
-        <Typography
-          variant="h6"
-          sx={{
-            fontFamily: "fontFamily.primary",
-            color: "primary.main",
-            mb: 2,
-            textAlign: "center",
-          }}
-        >
-          EXTRAS / OPCIONES VENDIDAS
-        </Typography>
+        <FormControl fullWidth>
+          <InputLabel id="custom-option-group-label">
+            Grupo de personalizaciones
+          </InputLabel>
 
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "1fr",
-              lg: "repeat(2, minmax(0, 1fr))",
-            },
-            gap: 2,
-          }}
-        >
-          {customOptionGroupsForTables.length > 0 ? (
-            customOptionGroupsForTables.map((group) => (
-              <ReportTableCard
+          <Select
+            labelId="custom-option-group-label"
+            label="Grupo de personalizaciones"
+            value={activeGroup}
+            onChange={(event) => setSelectedGroup(event.target.value)}
+            sx={{ fontFamily: "fontFamily.secondary" }}
+          >
+            <MenuItem value="all" sx={{ fontFamily: "fontFamily.secondary" }}>
+              Todos
+            </MenuItem>
+
+            {customOptionGroupsForTables.map((group) => (
+              <MenuItem
                 key={group.key}
-                title={`${group.label} - ${group.quantity} u.`}
-                maxHeight={320}
+                value={group.key}
+                sx={{ fontFamily: "fontFamily.secondary" }}
               >
-                <Table stickyHeader size="small" sx={{ minWidth: 520 }}>
-                  <TableHead>
-                    <TableRow>
-                      <TableCell sx={tableHeadStyle}>ITEM</TableCell>
-                      <TableCell sx={tableHeadStyle}>OPCIÓN</TableCell>
-                      <TableCell sx={tableHeadStyle}>CANT.</TableCell>
-                      <TableCell sx={tableHeadStyle}>TOTAL</TableCell>
-                    </TableRow>
-                  </TableHead>
+                {group.label}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
 
-                  <TableBody sx={{ bgcolor: "background.default" }}>
-                    {group.rows.map((row) => (
-                      <TableRow key={`${group.key}-${row.itemId || row.name}`}>
-                        <TableCell sx={tableBodyStyle}>
-                          {String(row.name || "").toUpperCase()}
+        <Box sx={{ mt: 2 }}>
+          <Typography
+            sx={{
+              fontFamily: "fontFamily.primary",
+              fontSize: "1.2rem",
+              color: "primary.main",
+              mb: 2,
+              textAlign: "center",
+            }}
+          >
+            EXTRAS / OPCIONES VENDIDAS
+          </Typography>
 
-                          {row.varieties?.length > 0 && (
-                            <Typography
-                              variant="caption"
-                              sx={{
-                                display: "block",
-                                fontFamily: "fontFamily.secondary",
-                                color: "text.secondary",
-                                mt: 0.5,
-                              }}
-                            >
-                              Incluye: {row.varieties.join(", ")}
-                            </Typography>
-                          )}
-                        </TableCell>
-
-                        <TableCell sx={tableBodyStyle}>
-                          {row.optionName || "-"}
-                        </TableCell>
-
-                        <TableCell sx={tableBodyStyle}>
-                          {row.effectiveQuantity ?? row.quantity ?? 0}
-                        </TableCell>
-
-                        <TableCell sx={tableBodyStyle}>
-                          {formatCurrency(row.totalCost || 0)}
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 2,
+            }}
+          >
+            {visibleCustomOptionGroups.length > 0 ? (
+              visibleCustomOptionGroups.map((group) => (
+                <ReportTableCard
+                  key={group.key}
+                  title={`${group.label} - ${group.quantity} u.`}
+                  maxHeight={320}
+                >
+                  <Table
+                    stickyHeader
+                    size="small"
+                    sx={{
+                      minWidth: 520,
+                      border: "1px solid",
+                      borderColor: "background.main",
+                    }}
+                  >
+                    <TableHead>
+                      <TableRow>
+                        <TableCell sx={tableHeadStyle}>ITEM</TableCell>
+                        {group.key !== "fries" && (
+                          <TableCell sx={tableHeadStyle}>OPCIÓN</TableCell>
+                        )}
+                        <TableCell sx={tableHeadStyle}>CANT.</TableCell>
+                        <TableCell sx={tableHeadStyle}>
+                          TOTAL ADICIONALES
                         </TableCell>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </ReportTableCard>
-            ))
-          ) : (
-            <Paper
-              sx={{
-                p: 3,
-                textAlign: "center",
-                bgcolor: "background.paper",
-                gridColumn: "1 / -1",
-              }}
-            >
-              <Typography sx={{ fontFamily: "fontFamily.primary" }}>
-                NO HAY EXTRAS DETECTADOS EN ESTE PERIODO.
-              </Typography>
-            </Paper>
-          )}
+                    </TableHead>
+
+                    <TableBody sx={{ bgcolor: "background.default" }}>
+                      {group.rows.map((row, rowIndex) => (
+                        <TableRow
+                          key={JSON.stringify([
+                            group.key,
+                            row.key || row.itemId || row.name,
+                            row.optionName,
+                            rowIndex,
+                          ])}
+                        >
+                          <TableCell sx={tableBodyStyle}>
+                            {String(row.name || "").toUpperCase()}
+                          </TableCell>
+
+                          {group.key !== "fries" && (
+                            <TableCell sx={tableBodyStyle}>
+                              {row.optionName || "-"}
+                            </TableCell>
+                          )}
+
+                          <TableCell sx={tableBodyStyle}>
+                            {row.effectiveQuantity ?? row.quantity ?? 0}
+                          </TableCell>
+
+                          <TableCell sx={tableBodyStyle}>
+                            {formatCurrency(row.totalCost || 0)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </ReportTableCard>
+              ))
+            ) : (
+              <Paper
+                sx={{
+                  p: 3,
+                  textAlign: "center",
+                  bgcolor: "background.paper",
+                  gridColumn: "1 / -1",
+                }}
+              >
+                <Typography sx={{ fontFamily: "fontFamily.primary" }}>
+                  NO HAY EXTRAS DETECTADOS EN ESTE PERIODO.
+                </Typography>
+              </Paper>
+            )}
+          </Box>
         </Box>
-      </Box>
-
-      <Paper
-        sx={{
-          width: "100%",
-          mt: 2,
-          borderRadius: 2,
-          overflow: "hidden",
-          bgcolor: "background.paper",
-        }}
-      >
-        <Typography
-          variant="h6"
-          sx={{
-            fontFamily: "fontFamily.primary",
-            color: "text.primary",
-            textAlign: "center",
-            m: 2,
-          }}
-        >
-          TOP 10 PRODUCTOS DEL MES
-        </Typography>
-
-        <TableContainer sx={{ overflowX: "auto" }}>
-          <Table sx={{ minWidth: 600 }}>
-            <TableHead sx={{ bgcolor: "background.paper" }}>
-              <TableRow>
-                <TableCell sx={tableHeadStyle}>PRODUCTO</TableCell>
-                <TableCell sx={tableHeadStyle}>UNIDADES</TableCell>
-                <TableCell sx={tableHeadStyle}>TOTAL</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody sx={{ bgcolor: "background.default" }}>
-              {topProducts.map((product) => (
-                <TableRow key={product.name}>
-                  <TableCell sx={tableBodyStyle}>
-                    {product.name.toUpperCase()}
-                  </TableCell>
-                  <TableCell sx={tableBodyStyle}>{product.quantity}</TableCell>
-                  <TableCell sx={tableBodyStyle}>
-                    {formatCurrency(product.totalPrice)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
-
-      <Paper
-        sx={{
-          width: "100%",
-          mt: 2,
-          borderRadius: 2,
-          overflow: "hidden",
-          bgcolor: "background.paper",
-        }}
-      >
-        <Typography
-          variant="h6"
-          sx={{
-            fontFamily: "fontFamily.primary",
-            color: "text.primary",
-            textAlign: "center",
-            m: 2,
-          }}
-        >
-          TOP 10 EXTRAS / OPCIONES
-        </Typography>
-
-        <TableContainer sx={{ overflowX: "auto" }}>
-          <Table sx={{ minWidth: 640 }}>
-            <TableHead sx={{ bgcolor: "background.paper" }}>
-              <TableRow>
-                <TableCell sx={tableHeadStyle}>ITEM</TableCell>
-                <TableCell sx={tableHeadStyle}>CANT.</TableCell>
-                <TableCell sx={tableHeadStyle}>OPCIONES</TableCell>
-                <TableCell sx={tableHeadStyle}>TOTAL</TableCell>
-              </TableRow>
-            </TableHead>
-
-            <TableBody sx={{ bgcolor: "background.default" }}>
-              {topCustomOptions.length > 0 ? (
-                topCustomOptions.slice(0, 10).map((option) => (
-                  <TableRow key={option.name}>
-                    <TableCell sx={tableBodyStyle}>
-                      {String(option.name || "").toUpperCase()}
-                    </TableCell>
-
-                    <TableCell sx={tableBodyStyle}>{option.quantity}</TableCell>
-
-                    <TableCell sx={tableBodyStyle}>
-                      {option.optionNames?.length > 0
-                        ? option.optionNames.join(", ")
-                        : "-"}
-                    </TableCell>
-
-                    <TableCell sx={tableBodyStyle}>
-                      {formatCurrency(option.totalCost || 0)}
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={5} sx={tableBodyStyle}>
-                    NO HAY EXTRAS DETECTADOS EN ESTE PERIODO.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
+      </Stack>
     </Box>
   );
 };

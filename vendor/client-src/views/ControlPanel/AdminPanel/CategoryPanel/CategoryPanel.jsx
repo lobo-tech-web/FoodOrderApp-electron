@@ -21,7 +21,6 @@ import EditIcon from "@mui/icons-material/Edit";
 // ------- COMPONENT ----------
 import { LoadingComponent } from "@/components/LoadingComponent/LoadingComponent.jsx";
 import { AdminCategoryNavbar } from "./AdminCategoryNavbar/AdminCategoryNavbar.jsx";
-import { PanelNavBar } from "@/components/PanelComponents/PanelNavBar/PanelNavBar.jsx";
 import { ModalEditCategory } from "@/components/PanelComponents/ModalEditCategory/ModalEditCategory.jsx";
 // ----------------------------
 

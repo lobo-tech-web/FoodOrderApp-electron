@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 // ---- MATERIAL UI ----
 import {
@@ -13,20 +13,28 @@ import {
   Typography,
   TablePagination,
   Button,
+  Tooltip,
+  IconButton,
+  LinearProgress,
+  Alert,
 } from "@mui/material";
 // ICONS
-import PrintIcon from "@mui/icons-material/Print";
+import {
+  Refresh as RefreshIcon,
+  Print as PrintIcon,
+} from "@mui/icons-material";
 // ---------------------
 
 // ---- COMPONENTS ----
-import { LoadingComponent } from "@/components/LoadingComponent/LoadingComponent.jsx";
-import { PanelNavBar } from "@/components/PanelComponents/PanelNavBar/PanelNavBar.jsx";
 import { PrintDailySalesTicket } from "./PrintDailySalesTicket/PrintDailySalesTicket.jsx";
 import { CategorySalesReport } from "./CategorySalesReport.jsx";
 // --------------------
 
 // ---- CONTEXT ----
-import { useOrders } from "@/context/Orders.jsx";
+import {
+  getDailyOrdersStatsServices,
+  getMonthlyOrdersServices,
+} from "@/services/orders.js";
 // -----------------
 
 // ---- HOOKS ----
@@ -47,18 +55,13 @@ const tableBodyStyle = {
 };
 // ----------------
 
-export const StatsPanel = ({ user, externalView }) => {
+export const StatsPanel = ({ user, reportType = "daily" }) => {
   const isElectronApp =
     typeof window !== "undefined" && Boolean(window.electronAPI);
   const { AlertComponent, showAlert } = useAlert();
   const [loading, setLoading] = useState(false);
 
-  const activeTab = useMemo(() => {
-    if (externalView === 4) return 0;
-    if (externalView === 41) return 1;
-    if (externalView === 42) return 2;
-    return 2;
-  }, [externalView]);
+  const isDailyReport = reportType === "daily";
 
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -72,41 +75,70 @@ export const StatsPanel = ({ user, externalView }) => {
     setPage(0);
   };
 
-  const { orderState, getMonthlyOrderStats, getDailyOrderStats } = useOrders();
-  const orderStats = useMemo(
-    () => orderState.orderStats || [],
-    [orderState.orderStats],
+  // Cada vista conserva solamente respuestas de su local y tipo de estadística.
+  const scopeKey = `${user?.id || ""}:${reportType}`;
+  const currentScope = useRef(scopeKey);
+  currentScope.current = scopeKey;
+  const inFlight = useRef(null);
+
+  const [statsResult, setStatsResult] = useState({ key: null, rows: [] });
+  const [statsError, setStatsError] = useState("");
+  const orderStats = statsResult.key === scopeKey ? statsResult.rows : [];
+
+  const fetchStats = useCallback(
+    async ({ notify = true } = {}) => {
+      if (!user?.id || inFlight.current?.key === scopeKey) return;
+      const request = { key: scopeKey };
+      inFlight.current = request;
+
+      setLoading(true);
+      setStatsError("");
+      try {
+        const rows = isDailyReport
+          ? await getDailyOrdersStatsServices(user.id)
+          : await getMonthlyOrdersServices(user.id);
+
+        if (!Array.isArray(rows)) {
+          throw new Error("El servidor no devolvió estadísticas válidas");
+        }
+
+        if (currentScope.current !== scopeKey || inFlight.current !== request) {
+          return;
+        }
+
+        setStatsResult({ key: scopeKey, rows });
+        setPage(0);
+
+        if (notify) showAlert("Estadísticas actualizadas", "success");
+      } catch (error) {
+        if (currentScope.current !== scopeKey || inFlight.current !== request) {
+          return;
+        }
+
+        const message =
+          typeof error === "string"
+            ? error
+            : error?.message || "Error al obtener las estadísticas";
+
+        setStatsError(message);
+        showAlert(message, "error");
+      } finally {
+        if (currentScope.current === scopeKey && inFlight.current === request) {
+          inFlight.current = null;
+          setLoading(false);
+        }
+      }
+    },
+    [isDailyReport, scopeKey, user?.id, showAlert],
   );
 
-  const fetchStats = useCallback(async () => {
-    if (!user?.id) return;
-
-    setLoading(true);
-    try {
-      if (activeTab === 0) {
-        await getDailyOrderStats(user.id);
-      } else {
-        await getMonthlyOrderStats(user.id);
-      }
-      setPage(0);
-      showAlert("Estadisticas Actualizadas!", "success");
-    } catch (error) {
-      console.error("Error al obtener las estadisticas:", error);
-      showAlert?.("Error al obtener las estadísticas", "error");
-    } finally {
-      setLoading(false);
-    }
-  }, [
-    activeTab,
-    user?.id,
-    getDailyOrderStats,
-    getMonthlyOrderStats,
-    showAlert,
-  ]);
-
   useEffect(() => {
-    fetchStats();
-  }, [fetchStats]);
+    currentScope.current = scopeKey;
+    fetchStats({ notify: false });
+    return () => {
+      if (currentScope.current === scopeKey) currentScope.current = null;
+    };
+  }, [fetchStats, scopeKey]);
 
   // Estado para el modal de impresión
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
@@ -123,8 +155,6 @@ export const StatsPanel = ({ user, externalView }) => {
     setSelectedDayStats(null);
   };
 
-  if (loading) return <LoadingComponent message={"Cargando estadisticas..."} />;
-
   return (
     <Box
       sx={{
@@ -136,43 +166,82 @@ export const StatsPanel = ({ user, externalView }) => {
         pb: isElectronApp ? 3 : 0,
       }}
     >
-      {/* PANELNAVBAR DE LOS PEDIDOS */}
-      <PanelNavBar isStatsPanel={true} handleRefresh={fetchStats} />
+      {loading && (
+        <LinearProgress aria-label="Actualizando estadísticas" sx={{ mb: 1 }} />
+      )}
+
+      {statsError && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {statsError}
+        </Alert>
+      )}
 
       {/* STATS */}
-      {activeTab === 2 ? (
-        orderStats.length > 0 ? (
-          <CategorySalesReport monthlyStats={orderStats} />
-        ) : (
-          <Typography
-            sx={{
-              display: "flex",
-              alignContent: "center",
-              justifyContent: "center",
-              width: "100%",
-              paddingTop: "10rem",
-              fontFamily: "fontFamily.primary",
-            }}
-          >
-            NO HAY REPORTES MENSUALES DISPONIBLES.
-          </Typography>
-        )
-      ) : orderStats.length > 0 ? (
+      {reportType === "categories" ? (
+        <CategorySalesReport
+          monthlyStats={orderStats}
+          handleRefresh={fetchStats}
+          refreshing={loading}
+        />
+      ) : (
         <Paper
-          sx={{ width: "100%", mb: 2, borderRadius: 2, overflow: "hidden" }}
+          sx={{
+            width: "100%",
+            mb: 2,
+            borderRadius: 2,
+            overflow: "hidden",
+            border: "1px solid",
+            borderColor: "divider",
+            bgcolor: "background.paper",
+          }}
         >
-          <Typography
-            variant="h6"
+          <Box
             sx={{
-              fontFamily: "fontFamily.primary",
               display: "flex",
-              justifyContent: "center",
-              color: "text.primary",
-              m: 2,
+              flexDirection: "row",
+              bgcolor: "background.main",
+              gap: 1,
+              p: 2,
             }}
           >
-            {activeTab === 0 ? "VENTAS DIARIAS" : "VENTAS MENSUALES"}
-          </Typography>
+            <Tooltip title="Actualizar ventas">
+              <Box component="span">
+                <IconButton
+                  aria-label="Actualizar ventas"
+                  onClick={fetchStats}
+                  disabled={loading || !user?.id}
+                  sx={{ color: "primary.main" }}
+                >
+                  <RefreshIcon fontSize="medium" />
+                </IconButton>
+              </Box>
+            </Tooltip>
+
+            <Box sx={{ display: "flex", flexDirection: "column" }}>
+              <Typography
+                sx={{
+                  fontFamily: "fontFamily.primary",
+                  fontSize: "1.2rem",
+                  color: "text.primary",
+                }}
+              >
+                {isDailyReport ? "VENTAS DIARIAS" : "VENTAS MENSUALES"}
+              </Typography>
+
+              <Typography
+                variant="body2"
+                sx={{
+                  fontFamily: "fontFamily.secondary",
+                  color: "text.secondary",
+                }}
+              >
+                {isDailyReport
+                  ? "Datos calculados con pedidos finalizados de los días registrados."
+                  : "Datos calculados con pedidos finalizados de los meses registrados."}
+              </Typography>
+            </Box>
+          </Box>
+
           <TableContainer>
             <Table aria-label="collapsible table">
               <TableHead sx={{ bgcolor: "background.paper" }}>
@@ -183,7 +252,17 @@ export const StatsPanel = ({ user, externalView }) => {
                   <TableCell sx={tableHeadStyle}>IMPRIMIR VENTAS</TableCell>
                 </TableRow>
               </TableHead>
+
               <TableBody sx={{ bgcolor: "background.default" }}>
+                {orderStats.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={4} sx={tableBodyStyle}>
+                      {loading
+                        ? "CARGANDO ESTADÍSTICAS..."
+                        : "NO HAY ESTADÍSTICAS DISPONIBLES."}
+                    </TableCell>
+                  </TableRow>
+                )}
                 {(rowsPerPage > 0
                   ? orderStats.slice(
                       page * rowsPerPage,
@@ -193,16 +272,19 @@ export const StatsPanel = ({ user, externalView }) => {
                 ).map((stats, index) => (
                   <TableRow key={index} sx={{ textAlign: "center" }}>
                     <TableCell component="th" scope="row" sx={tableBodyStyle}>
-                      {activeTab === 0
+                      {isDailyReport
                         ? `${stats?.date?.day} - ${stats?.date?.monthName} - ${stats?.date?.year}`
                         : `${stats?.date?.monthName} - ${stats?.date?.year}`}
                     </TableCell>
+
                     <TableCell component="th" scope="row" sx={tableBodyStyle}>
                       {stats?.totalOrders}
                     </TableCell>
+
                     <TableCell component="th" scope="row" sx={tableBodyStyle}>
                       ${stats?.totalAmount?.toLocaleString("es-AR")}
                     </TableCell>
+
                     <TableCell component="th" scope="row" sx={tableBodyStyle}>
                       <Button
                         variant="outlined"
@@ -226,6 +308,7 @@ export const StatsPanel = ({ user, externalView }) => {
               </TableBody>
             </Table>
           </TableContainer>
+
           {orderStats.length > 0 && (
             <TablePagination
               rowsPerPageOptions={[10, 20, 30, 50]}
@@ -247,22 +330,7 @@ export const StatsPanel = ({ user, externalView }) => {
             />
           )}
         </Paper>
-      ) : (
-        <Typography
-          sx={{
-            display: "flex",
-            alignContent: "center",
-            justifyContent: "center",
-            width: "100%",
-            paddingTop: "10rem",
-            fontFamily: "fontFamily.primary",
-          }}
-        >
-          NO HAY ESTADÍSTICAS DISPONIBLES.
-        </Typography>
       )}
-
-      {AlertComponent}
 
       {/* Modal de impresión del reporte diario */}
       {isPrintModalOpen && (
@@ -270,9 +338,13 @@ export const StatsPanel = ({ user, externalView }) => {
           open={isPrintModalOpen}
           onClose={handleClosePrintModal}
           dayStats={selectedDayStats}
-          restaurantName={user.restaurantName || "LOCAL"}
+          restaurantName={
+            user?.businessName || user?.restaurantName || user?.name || "LOCAL"
+          }
         />
       )}
+
+      {AlertComponent}
     </Box>
   );
 };

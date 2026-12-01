@@ -37,29 +37,24 @@ export const getAllUsersService = async (name, email) => {
     }
 };
 
+// Perfil privado actualizado para el formulario de edición (propietario o dev).
+export const getUserForEditingService = async (userId) => {
+    try {
+        const response = await apiWithToken.get(
+            `${apiMainURLUsers}/${encodeURIComponent(userId)}`
+        );
+        return response.data;
+    } catch (error) {
+        throw {
+            status: error.response?.status,
+            message: error.response?.data?.message || error.message || 'No se pudo cargar el usuario',
+        };
+    }
+};
+
 export const getAllUsersClientsService = async (restaurantId) => {
     try {
         const response = await apiWithToken.get(`${apiGetClientsURLUsers}?restaurantId=${restaurantId}`);
-        return response.data;
-    } catch (error) {
-        if (error.response) {
-            throw {
-                status: error.response.status,
-                message: error.response.data.message || "Error desconocido en la respuesta del servidor",
-            };
-        } else {
-            // Si el error no tiene `response` (problemas de red, etc.)
-            throw {
-                message: error.message || "Error desconocido al intentar conectarse al servidor"
-            };
-        }
-    }
-}
-
-// OBTENER LOS DATOS DEL USUARIO POR ID
-export const getUserByID = async (userId) => {
-    try {
-        const response = await api.get(`${apiMainURLUsers}/${userId}`);
         return response.data;
     } catch (error) {
         if (error.response) {

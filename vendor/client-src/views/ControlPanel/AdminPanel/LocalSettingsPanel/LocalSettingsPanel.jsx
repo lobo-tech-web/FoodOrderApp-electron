@@ -586,7 +586,7 @@ export const LocalSettingsPanel = ({ user }) => {
             p: { xs: 2, sm: 3 },
             mb: 3,
             borderRadius: 4,
-            bgcolor: "background.paper",
+            bgcolor: "background.main",
             border: "1px solid",
             borderColor: "divider",
           }}

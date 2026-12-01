@@ -31,6 +31,7 @@ export const getProductOptionsForUI = (product) => {
                 selectionLimitEnabled,
                 status: option.status ?? true,
                 items: option.items || [],
+                reportCategory: option.reportCategory ?? null,
                 source: 'productCustomOptions',
             };
         });
@@ -48,6 +49,7 @@ export const getProductOptionsForUI = (product) => {
         selectionLimitEnabled: option.type === 'unique',
         status: option.status ?? true,
         items: option.items || [],
+        reportCategory: option.reportCategory ?? null,
         source: 'customOptions',
     }));
 };
@@ -84,6 +86,7 @@ export const getSelectedOptionItems = (productOptions, customizations) => {
                     optionId: option.id,
                     optionName: option.name,
                     optionType: option.type,
+                    reportCategory: option.reportCategory ?? null,
                     optionPriority: Number(option.priority ?? 10),
                     itemId: item.id,
                     itemPriority: Number(item.priority ?? 10),

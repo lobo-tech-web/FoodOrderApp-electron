@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 
 // ---- MATERIAL UI ----
 import {
@@ -11,38 +11,38 @@ import {
   useMediaQuery,
   Fade,
   Paper,
-} from '@mui/material';
+} from "@mui/material";
 //<--------------------
 
 // ---- UTILS ----
-import { hasSpecialTitle } from '@/utils/productUtils.js';
+import { hasSpecialTitle } from "@/utils/productUtils.js";
 // ---------------
 
 // ---- CONTEXT ----
-import { useProducts } from '@/context/Products.jsx';
-import { useUser } from '@/context/Users.jsx';
+import { useProducts } from "@/context/Products.jsx";
+import { useUser } from "@/context/Users.jsx";
 // <----------------
 
 // ---- LOGO ----
-import logo from '@/assets/toro-burger/logo_toro.png';
-import { toroBurgerTheme } from '@/theme/Client-theme/toroBurger-theme.js';
-import vacationLogo from '@/assets/toro-burger/toro-vacations.jpeg';
+import logo from "@/assets/toro-burger/logo_toro.png";
+import { toroBurgerTheme } from "@/theme/Client-theme/toroBurger-theme.js";
+import vacationLogo from "@/assets/toro-burger/toro-vacations.jpeg";
 // <------------
 
 // ---- FONT-AWESOME ----
-import { faBurger } from '@fortawesome/free-solid-svg-icons';
+import { faBurger } from "@fortawesome/free-solid-svg-icons";
 // ----------------------
 
 // ---- COMPONENTS ----
-import { LoadingComponent } from '@/components/LoadingComponent/LoadingComponent.jsx';
-import { MainNavBar } from '@/components/MainNavBar/MainNavBar.jsx';
-import { CartNavBar } from '@/components/CartNavBar/CartNavBar.jsx';
-import { FoodCard } from '@/components/FoodCard/FoodCard.jsx';
+import { LoadingComponent } from "@/components/LoadingComponent/LoadingComponent.jsx";
+import { MainNavBar } from "@/components/MainNavBar/MainNavBar.jsx";
+import { CartNavBar } from "@/components/CartNavBar/CartNavBar.jsx";
+import { FoodCard } from "@/components/FoodCard/FoodCard.jsx";
 // import { FoodGridCard } from '@/components/FoodGridCard/FoodGridCard.jsx';
-import { FoodDetailModal } from '@/components/FoodDetailModal/FoodDetailModal.jsx';
-import { CategoryNavBar } from '@/components/CategoryNavBar/CategoryNavBar.jsx';
-import { ClientProfileBanner } from '@/components/ClientProfileSection/ClientProfileBanner.jsx';
-import { VacationCard } from '@/components/VacationCard/VacationCard.jsx';
+import { FoodDetailModal } from "@/components/FoodDetailModal/FoodDetailModal.jsx";
+import { CategoryNavBar } from "@/components/CategoryNavBar/CategoryNavBar.jsx";
+import { ClientProfileBanner } from "@/components/ClientProfileSection/ClientProfileBanner.jsx";
+import { VacationCard } from "@/components/VacationCard/VacationCard.jsx";
 // --------------------
 
 // ---- ID DEL CLIENTE ----
@@ -52,16 +52,16 @@ const client_id = import.meta.env.VITE_API_CLIENT_TORO_BURGER_ID;
 export const ToroProductsPage = () => {
   // DETECTAMOS SI EL USUARIO ESTA EN MÓVIL
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const [loading, setLoading] = useState(false);
 
   // ESTADO DE VACACIONES
   const [isVacation, setIsVacation] = useState(false);
 
   const vacation = {
-    title: 'DE VACACIONES',
+    title: "DE VACACIONES",
     image: vacationLogo,
-    description: 'CERRADO POR VACACIONES DEL 5 AL 13 DE ENERO',
+    description: "CERRADO POR VACACIONES DEL 5 AL 13 DE ENERO",
   };
 
   // Estados y handlers para el FoodDetailModal (centralizados aquí)
@@ -72,7 +72,7 @@ export const ToroProductsPage = () => {
     const newPrice =
       product.discount > 0
         ? Math.round(
-            (product.price - (product.price * product.discount) / 100) / 100
+            (product.price - (product.price * product.discount) / 100) / 100,
           ) * 100
         : Math.round(product.price);
     setSelectedProduct({
@@ -93,18 +93,18 @@ export const ToroProductsPage = () => {
     getAllCategorys,
     clearAllProductContext,
   } = useProducts();
-  const { userState, getClientInfo } = useUser();
+  const { userState } = useUser();
 
   // TRAEMOS LOS PRODUCTOS DEL CONTEXT
   const allProducts = useMemo(
     () => productState.products || [],
-    [productState.products]
+    [productState.products],
   );
 
   // TRAEMOS LAS CATEGORIAS DEL CONTEXT
   const allCategories = useMemo(
     () => productState.categorys || [],
-    [productState.categorys]
+    [productState.categorys],
   );
 
   // ORDENA LOS PRODUCTOS DENTRO DE SUS CATEGORIAS EN UN MAP
@@ -147,24 +147,24 @@ export const ToroProductsPage = () => {
   // INFORMACION DEL CLIENTE (RESTAURANTE)
   const clientInfo = useMemo(
     () => userState.clientUserInfo || {},
-    [userState.clientUserInfo]
+    [userState.clientUserInfo],
   );
 
   // ---- INFORMACIÓN HARDCODEADA PARA CADA CLIENTE ----
-  const toroURL = 'https://www.lobo-tech.com.ar/menu/toro-burger';
+  const toroURL = "https://www.lobo-tech.com.ar/menu/toro-burger";
 
   const toroBurgerInfo = {
-    title: 'toro burger & beer',
-    location: 'Robbio 779 - 9 de Julio - Bs. As.',
+    title: "toro burger & beer",
+    location: "Robbio 779 - 9 de Julio - Bs. As.",
     description:
-      '!BIENVENIDO/A! HACE TU PEDIDO PARA RETIRAR EN EL LOCAL O PEDÍ CON ENVIO A DOMICILIO 🛵',
+      "!BIENVENIDO/A! HACE TU PEDIDO PARA RETIRAR EN EL LOCAL O PEDÍ CON ENVIO A DOMICILIO 🛵",
     socialMedia: {
-      instagram: 'https://www.instagram.com/toro_burger9dj/',
+      instagram: "https://www.instagram.com/toro_burger9dj/",
       share: toroURL,
     },
-    orderButtonDescription: 'TAKE AWAY & DELIVERY',
-    extraInformation: 'consultar nuestros servicios para eventos',
-    extraLink: 'https://forms.gle/3YUKobeF2himEcDa8',
+    orderButtonDescription: "TAKE AWAY & DELIVERY",
+    extraInformation: "consultar nuestros servicios para eventos",
+    extraLink: "https://forms.gle/3YUKobeF2himEcDa8",
   };
   // ----------------------------------------------------
 
@@ -187,12 +187,11 @@ export const ToroProductsPage = () => {
         }
 
         await Promise.all([
-          getClientInfo(client_id),
           getAllProducts(client_id),
           getAllCategorys(client_id),
         ]);
       } catch (error) {
-        console.error(error?.message || error || 'Error al cargar el menú');
+        console.error(error?.message || error || "Error al cargar el menú");
       } finally {
         isRefreshingRef.current = false;
 
@@ -201,7 +200,7 @@ export const ToroProductsPage = () => {
         }
       }
     },
-    [clearAllProductContext, getClientInfo, getAllProducts, getAllCategorys]
+    [clearAllProductContext, getAllProducts, getAllCategorys],
   );
 
   useEffect(() => {
@@ -220,40 +219,40 @@ export const ToroProductsPage = () => {
     };
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === "visible") {
         refreshInBackground();
       }
     };
 
-    window.addEventListener('focus', refreshInBackground);
-    window.addEventListener('pageshow', refreshInBackground);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener("focus", refreshInBackground);
+    window.addEventListener("pageshow", refreshInBackground);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      window.removeEventListener('focus', refreshInBackground);
-      window.removeEventListener('pageshow', refreshInBackground);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener("focus", refreshInBackground);
+      window.removeEventListener("pageshow", refreshInBackground);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [refreshMenuData]);
 
   if (loading)
-    return <LoadingComponent message={'carganDO...'} theme={toroBurgerTheme} />;
+    return <LoadingComponent message={"carganDO..."} theme={toroBurgerTheme} />;
 
   return (
     <ThemeProvider theme={toroBurgerTheme}>
       <Box
         sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          width: '100%',
-          minHeight: '100vh',
-          position: 'relative',
-          bgcolor: 'background.main',
+          display: "flex",
+          flexDirection: "column",
+          width: "100%",
+          minHeight: "100vh",
+          position: "relative",
+          bgcolor: "background.main",
         }}
       >
         <MainNavBar
           customIcon={faBurger}
-          title={'toro burger & beer'}
+          title={"toro burger & beer"}
           restaurantId={client_id}
         />
 
@@ -274,7 +273,7 @@ export const ToroProductsPage = () => {
             sx={{
               py: { xs: 2, sm: 4 },
               px: { xs: 1, sm: 2, md: 3 },
-              maxWidth: { xs: '100%', sm: '95%', lg: '1200px' },
+              maxWidth: { xs: "100%", sm: "95%", lg: "1200px" },
             }}
           >
             <VacationCard info={vacation} image={vacationLogo} />
@@ -284,7 +283,7 @@ export const ToroProductsPage = () => {
             sx={{
               py: { xs: 2, sm: 4 },
               px: { xs: 1, sm: 2, md: 3 },
-              maxWidth: { xs: '100%', sm: '95%', lg: '1200px' },
+              maxWidth: { xs: "100%", sm: "95%", lg: "1200px" },
             }}
           >
             {categoriesWithProducts?.length > 0 &&
@@ -298,32 +297,32 @@ export const ToroProductsPage = () => {
                       sx={{
                         mb: 4,
                         borderRadius: 2,
-                        overflow: 'hidden',
-                        transition: 'all 0.3s ease',
-                        bgcolor: 'transparent',
+                        overflow: "hidden",
+                        transition: "all 0.3s ease",
+                        bgcolor: "transparent",
                         border: 2,
-                        borderColor: 'primary.main',
+                        borderColor: "primary.main",
                       }}
                     >
                       {/* TÍTULO DE CATEGORÍA */}
                       <Box
                         sx={{
-                          bgcolor: 'primary.main',
+                          bgcolor: "primary.main",
                           p: { xs: 1.5, sm: 2 },
-                          position: 'relative',
-                          borderBottom: '1px solid',
-                          borderColor: 'primary.main',
+                          position: "relative",
+                          borderBottom: "1px solid",
+                          borderColor: "primary.main",
                         }}
                       >
                         <Typography
-                          variant={isMobile ? 'h5' : 'h4'}
+                          variant={isMobile ? "h5" : "h4"}
                           sx={{
-                            fontFamily: 'fontFamily.primary',
-                            bgcolor: 'primary.main',
-                            color: 'text.secondary',
-                            textAlign: 'center',
-                            display: 'block',
-                            padding: '8px',
+                            fontFamily: "fontFamily.primary",
+                            bgcolor: "primary.main",
+                            color: "text.secondary",
+                            textAlign: "center",
+                            display: "block",
+                            padding: "8px",
                           }}
                         >
                           {category.name}
@@ -351,7 +350,7 @@ export const ToroProductsPage = () => {
         )}
 
         {/* NAVBAR DEL CARRITO */}
-        <CartNavBar linkToCart={'/menu/toro-burger/cart'} />
+        <CartNavBar linkToCart={"/menu/toro-burger/cart"} />
 
         {selectedProduct && (
           <FoodDetailModal

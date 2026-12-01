@@ -74,13 +74,28 @@ export const buildCustomOptionGroupsForTables = (
 ) => {
     return groupedCustomOptionsNormalized
         .filter((group) => group.rows?.length > 0)
-        .map((group) => ({
-            key: group.key,
-            label: group.label,
-            quantity: group.effectiveQuantity ?? group.quantity ?? 0,
-            totalCost: group.totalCost ?? 0,
-            rows: group.rows || [],
-        }));
+        .map((group) => {
+            const rows = group.rows || [];
+            const quantity = Number(group.effectiveQuantity ?? group.quantity ??
+                rows.reduce((sum, row) => sum + Number(row.effectiveQuantity ?? row.quantity ?? 0), 0));
+            const totalCost = Number(group.totalCost ??
+                rows.reduce((sum, row) => sum + Number(row.totalCost ?? 0), 0));
+
+            return {
+                key: group.key,
+                label: group.label,
+                quantity,
+                totalCost,
+                // El total del grupo ya incluye todas sus variantes; no sumarlo otra vez a las filas.
+                rows: group.key === 'fries' ? [{
+                    key: 'fries:total',
+                    name: 'Papas fritas',
+                    quantity,
+                    effectiveQuantity: quantity,
+                    totalCost,
+                }] : rows,
+            };
+        });
 };
 
 export const buildDrinkRows = ({
@@ -161,7 +176,9 @@ export const buildDrinkRows = ({
             });
         });
 
-    groupedCustomOptions.forEach((option) => {
+    // Ambas estructuras representan las mismas selecciones: usar el plano solo como respaldo.
+    const legacyOptions = groupedCustomOptionsNormalized.length === 0 ? groupedCustomOptions : [];
+    legacyOptions.forEach((option) => {
         if (!isBeverageName(option.name)) return;
 
         addDrink({

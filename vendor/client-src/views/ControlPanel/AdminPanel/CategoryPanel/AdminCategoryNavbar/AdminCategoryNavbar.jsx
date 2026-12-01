@@ -1,7 +1,15 @@
 import { useState } from "react";
 
 // ---- Material UI ----
-import { AppBar, Toolbar, Button, IconButton, Tooltip } from "@mui/material";
+import {
+  AppBar,
+  Toolbar,
+  Box,
+  Button,
+  IconButton,
+  Tooltip,
+  Typography,
+} from "@mui/material";
 // Icons
 import { Refresh, Add, ImportExport } from "@mui/icons-material";
 // ---------------------
@@ -44,7 +52,7 @@ export const AdminCategoryNavbar = ({ handleRefresh, showAlert }) => {
   return (
     <AppBar
       component="section"
-      aria-label="Herramientas de productos"
+      aria-label="Herramientas de categorías"
       position="sticky"
       elevation={0}
       sx={{
@@ -53,7 +61,7 @@ export const AdminCategoryNavbar = ({ handleRefresh, showAlert }) => {
         zIndex: 10,
         borderRadius: 1,
         mb: 2,
-        bgcolor: "background.paper",
+        bgcolor: "background.main",
         backgroundImage: "none",
         color: "text.primary",
         border: "1px solid",
@@ -70,38 +78,87 @@ export const AdminCategoryNavbar = ({ handleRefresh, showAlert }) => {
           minHeight: "unset !important",
         }}
       >
-        <Tooltip title="Actualizar productos">
-          <IconButton
-            aria-label="Actualizar productos"
-            onClick={handleRefresh}
-            color="primary"
-            sx={{ alignSelf: "flex-start" }}
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "column",
+            width: "100%",
+            gap: 2,
+          }}
+        >
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "row",
+              gap: 1,
+              alignItems: "flex-start",
+            }}
           >
-            <Refresh />
-          </IconButton>
-        </Tooltip>
+            <Tooltip title="Actualizar categorías">
+              <IconButton
+                aria-label="Actualizar categorías"
+                onClick={handleRefresh}
+                color="primary"
+                sx={{ alignSelf: "flex-start" }}
+              >
+                <Refresh />
+              </IconButton>
+            </Tooltip>
 
-        <Button
-          startIcon={<Add sx={{ fontSize: { xs: 18, md: 22 } }} />}
-          onClick={() => {
-            toggleModal("createCategory", true);
-          }}
-          variant="contained"
-          sx={{ ...buttonStyle, bgcolor: "success.main" }}
-        >
-          Nueva Categoria
-        </Button>
+            <Box sx={{ display: "flex", flexDirection: "column", minWidth: 0, overflowWrap: "anywhere" }}>
+              <Typography
+                sx={{
+                  fontFamily: "fontFamily.primary",
+                  fontSize: "1.2rem",
+                  color: "text.primary",
+                }}
+              >
+                CATEGORÍAS DE PRODUCTOS
+              </Typography>
 
-        <Button
-          startIcon={<ImportExport sx={{ fontSize: { xs: 18, md: 22 } }} />}
-          onClick={() => {
-            toggleModal("orderCategory", true);
-          }}
-          variant="contained"
-          sx={buttonStyle}
-        >
-          Ordenar Categorias
-        </Button>
+              <Typography
+                variant="body2"
+                sx={{
+                  fontFamily: "fontFamily.secondary",
+                  color: "text.secondary",
+                }}
+              >
+                Creá categorías y definí el orden en que aparecen en tu menú.
+              </Typography>
+            </Box>
+          </Box>
+
+          <Box
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 2,
+            }}
+          >
+            <Button
+              startIcon={<Add sx={{ fontSize: { xs: 18, md: 22 } }} />}
+              onClick={() => {
+                toggleModal("createCategory", true);
+              }}
+              variant="contained"
+              sx={{ ...buttonStyle, bgcolor: "success.main" }}
+            >
+              Nueva categoría
+            </Button>
+
+            <Button
+              startIcon={<ImportExport sx={{ fontSize: { xs: 18, md: 22 } }} />}
+              onClick={() => {
+                toggleModal("orderCategory", true);
+              }}
+              variant="contained"
+              sx={buttonStyle}
+            >
+              Ordenar categorías
+            </Button>
+          </Box>
+        </Box>
       </Toolbar>
 
       {/* CREAR CATEGORIA */}

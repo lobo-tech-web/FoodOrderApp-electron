@@ -379,28 +379,16 @@ export const CashRegisterGate = ({
                 justifyContent="space-between"
                 width="100%"
               >
-                <Box>
-                  <Typography
-                    sx={{
-                      fontFamily: "fontFamily.primary",
-                      fontSize: 13,
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    {register.name}
-                  </Typography>
-
-                  <Typography
-                    sx={{
-                      fontFamily: "fontFamily.secondary",
-                      fontSize: 10,
-                      color: "text.secondary",
-                    }}
-                  >
-                    {register.code}
-                    {register.isDefault ? " · PREDETERMINADA" : ""}
-                  </Typography>
-                </Box>
+                <Typography
+                  sx={{
+                    fontFamily: "fontFamily.secondary",
+                    fontSize: 12,
+                    color: "text.primary",
+                  }}
+                >
+                  {register.code}
+                  {register.isDefault ? " · PREDETERMINADA" : ""}
+                </Typography>
 
                 <Chip
                   size="small"
@@ -460,16 +448,18 @@ export const CashRegisterGate = ({
                   sx={{
                     fontFamily: "fontFamily.primary",
                     fontSize: 16,
+                    textTransform: "uppercase",
                     color: "text.primary",
                     display: { xs: "block", md: "none", lg: "block" },
                   }}
                 >
-                  CAJA
+                  {selectedCashRegister?.name || "SIN CAJA OPERANDO"}
                 </Typography>
               </Stack>
+
               {cashRegisterSelect}
 
-              <Divider sx={{ border: "1px solid" }} />
+              <Divider orientation="vertical" sx={{ border: "1px solid" }} />
 
               <Stack>
                 {selectedIsOpen && (
@@ -699,6 +689,7 @@ export const CashRegisterGate = ({
                     sx={{ fontFamily: "fontFamily.primary" }}
                   />
                 </Stack>
+
                 {selectedIsOpen && (
                   <Typography
                     sx={{

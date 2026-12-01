@@ -34,7 +34,7 @@ import {
 
 // ---- COMPONENTS ----
 import { LoadingComponent } from "@/components/LoadingComponent/LoadingComponent.jsx";
-import { PanelNavBar } from "@/components/PanelComponents/PanelNavBar/PanelNavBar.jsx";
+import { AdminRiderNavbar } from "./AdminRiderNavbar/AdminRiderNavbar.jsx";
 import { ModalCreateEditRider } from "@/components/PanelComponents/ModalCreateEditRider/ModalCreateEditRider.jsx";
 import { ModalRiderCashClosure } from "@/components/PanelComponents/ModalRiderCashClosure/ModalRiderCashClosure.jsx";
 import { PendingRiderClosuresPanel } from "./PendingRiderClosuresPanel/PendingRiderClosuresPanel.jsx";
@@ -439,9 +439,8 @@ export const RiderPanel = ({ user, externalView = 5 }) => {
         pb: isElectronApp ? 3 : 4,
       }}
     >
-      {/* PANELNAVBAR DE LOS RIDERS */}
-      <PanelNavBar
-        isRidersPanel={true}
+      {/* ACCIONES DE CADETES */}
+      <AdminRiderNavbar
         handleRefresh={fetchStats}
         showAlert={showAlert}
       />

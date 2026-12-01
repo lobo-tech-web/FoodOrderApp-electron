@@ -15,7 +15,6 @@ import { loginRestaurantStaffService } from "@/services/restaurantStaff.js";
 import { getAllUserPointsService } from "../services/userPoints.js";
 import {
   getAllUsersService,
-  getUserByID,
   updateUserService,
   userLoginService,
 } from "../services/users.js";
@@ -323,19 +322,6 @@ export const UserProvider = ({ children }) => {
     }
   }, []);
 
-  // OBTENEMOS LA INFORMACION DEL CLIENTE
-  const getClientInfo = useCallback(async (clientId) => {
-    try {
-      const response = await getUserByID(clientId);
-      dispatch({
-        type: ACTION_TYPES.GET_CLIENT_INFO,
-        payload: response,
-      });
-    } catch (error) {
-      throw error.response?.data?.message || error?.message;
-    }
-  }, []);
-
   const getAllUserPoints = useCallback(async () => {
     try {
       const response = await getAllUserPointsService();
@@ -530,7 +516,6 @@ export const UserProvider = ({ children }) => {
         getAllUsers,
         getUserByName,
         getUserInfo,
-        getClientInfo,
         getAllUserPoints,
         getUserPointsByUser,
         getUserPointsByRestaurant,

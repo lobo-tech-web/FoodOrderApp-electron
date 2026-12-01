@@ -8,25 +8,22 @@ const USER_ACCOUNT_UPDATE_FIELDS = [
     'city',
     'state',
     'postalCode',
+    'whatsappNumber',
 ];
 
 const USER_BUSINESS_UPDATE_FIELDS = [
     'businessName',
     'workingHours',
-    'whatsappNumber',
     'mercadoPagoLink',
     'transferPaymentAlias',
     'businessLogoFile',
     'businessLogoUrl',
-    'businessUrl',
-    'businessSlug',
-    'customDomain',
     'paymentMethods',
     'enabledOrderTypes',
     'tablesConfig',
 ];
 
-const USER_DEV_UPDATE_FIELDS = ['status', 'role'];
+const USER_DEV_UPDATE_FIELDS = ['status', 'role', 'activity', 'businessUrl', 'businessSlug', 'customDomain'];
 
 const pickFields = (userData = {}, fields = []) => {
     return fields.reduce((payload, field) => {
@@ -65,6 +62,7 @@ const USER_UPDATE_ALLOWED_FIELDS = [
     'tablesConfig',
     'status',
     'role',
+    'activity',
     'lastLoginAt',
 ];
 
@@ -138,6 +136,24 @@ export const buildLocalSettingsPayload = (userData = {}) => {
     };
 };
 
+// Los formularios de edición no deben heredar selecciones de un usuario nuevo.
+const parseEditArray = (value) => {
+    if (typeof value === 'string') {
+        try { value = JSON.parse(value); } catch { return []; }
+    }
+    return Array.isArray(value) ? [...value] : [];
+};
+
+export const buildUserEditState = (user = {}) => ({
+    ...initialUpdateUserState,
+    ...user,
+    paymentMethods: parseEditArray(user.paymentMethods),
+    enabledOrderTypes: parseEditArray(user.enabledOrderTypes),
+    tablesConfig: parseEditArray(user.tablesConfig),
+    workingHours: user.workingHours && typeof user.workingHours === 'object'
+        ? structuredClone(user.workingHours) : {},
+});
+
 export const buildModalEditUserPayload = ({
     userData = {},
     viewerRole = 'user',
@@ -145,7 +161,7 @@ export const buildModalEditUserPayload = ({
     const basePayload = pickFields(userData, USER_ACCOUNT_UPDATE_FIELDS);
 
     const businessPayload =
-        userData.role === 'admin' || userData.businessName
+        userData.role === 'admin'
             ? {
                 ...pickFields(userData, USER_BUSINESS_UPDATE_FIELDS),
                 workingHours: normalizeWorkingHoursForBack(userData.workingHours),
@@ -153,7 +169,10 @@ export const buildModalEditUserPayload = ({
             : {};
 
     const devPayload =
-        viewerRole === 'dev' ? pickFields(userData, USER_DEV_UPDATE_FIELDS) : {};
+        viewerRole === 'dev' ? {
+            ...pickFields(userData, USER_DEV_UPDATE_FIELDS),
+            ...(userData.role !== 'admin' ? { activity: null } : {}),
+        } : {};
 
     return {
         id: userData.id,
@@ -201,6 +220,7 @@ export const initialUpdateUserState = {
     tablesConfig: [],
     status: true,
     role: 'user',
+    activity: null,
     lastLoginAt: null,
 };
 

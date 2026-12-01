@@ -50,6 +50,7 @@ export const getSelectedCustomOptionsForOrder = (product) => {
                     name: option.name || '',
                     extraCost: cleanMoneyValue(option.extraCost).toNumber(),
                     quantity: Number(option.quantity || 1),
+                    reportCategory: option.reportCategory ?? null,
                     source: option.source || 'customOptions',
                 },
             ];

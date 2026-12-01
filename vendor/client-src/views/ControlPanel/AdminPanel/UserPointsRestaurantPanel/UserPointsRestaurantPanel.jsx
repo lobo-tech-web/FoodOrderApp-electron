@@ -29,7 +29,7 @@ import {
 // ------ COMPONENTS ----->
 import { LoadingComponent } from "@/components/LoadingComponent/LoadingComponent.jsx";
 import { ModalUserPointsHistory } from "@/components/PanelComponents/ModalUserPointsHistory/ModalUserPointsHistory.jsx";
-import { PanelNavBar } from "@/components/PanelComponents/PanelNavBar/PanelNavBar.jsx";
+import { AdminUserPointsNavbar } from "./AdminUserPointsNavbar/AdminUserPointsNavbar.jsx";
 import { RestaurantUserPoints } from "./RestaurantUserPoints/RestaurantUserPoints.jsx";
 // <-----------------------
 
@@ -246,10 +246,8 @@ export const UserPointsRestaurantPanel = ({ user }) => {
       }}
     >
       <Box sx={{ maxWidth: "auto", width: "100%" }}>
-        <PanelNavBar
-          isUserPointsPanel={true}
+        <AdminUserPointsNavbar
           handleRefresh={fetchUserPoints}
-          selectedUserPoints={selectedUserPoints}
           countAllUserPoints={countAllUserPoints}
           showAlert={showAlert}
         />
@@ -314,6 +312,7 @@ export const UserPointsRestaurantPanel = ({ user }) => {
                       <TableCell component="th" scope="row" sx={tableBodyStyle}>
                         {userPoints?.user?.userNumber}
                       </TableCell>
+
                       <TableCell component="th" scope="row" sx={tableBodyStyle}>
                         <Box
                           sx={{
@@ -339,6 +338,7 @@ export const UserPointsRestaurantPanel = ({ user }) => {
                           </Button>
                         </Box>
                       </TableCell>
+
                       <TableCell component="th" scope="row" sx={tableBodyStyle}>
                         <Box
                           sx={{
@@ -389,12 +389,15 @@ export const UserPointsRestaurantPanel = ({ user }) => {
                           </Button>
                         </Box>
                       </TableCell>
+
                       <TableCell component="th" scope="row" sx={tableBodyStyle}>
                         {userPoints?.restaurantName}
                       </TableCell>
+
                       <TableCell component="th" scope="row" sx={tableBodyStyle}>
                         {userPoints.points}
                       </TableCell>
+
                       <TableCell sx={tableBodyStyle}>
                         <Tooltip title="Agregar puntos" arrow>
                           <IconButton
@@ -422,6 +425,7 @@ export const UserPointsRestaurantPanel = ({ user }) => {
                           </IconButton>
                         </Tooltip>
                       </TableCell>
+
                       <TableCell sx={tableBodyStyle}>
                         <Tooltip title="Ver historial de puntos" arrow>
                           <IconButton
@@ -472,7 +476,6 @@ export const UserPointsRestaurantPanel = ({ user }) => {
           </Typography>
         )}
       </Box>
-      {AlertComponent}
       <RestaurantUserPoints
         anchorEl={popoverState.anchorEl}
         open={popoverState.open}
@@ -482,12 +485,15 @@ export const UserPointsRestaurantPanel = ({ user }) => {
         isAddingPoints={popoverState.isAddingPoints}
         refreshUserPoints={fetchUserPoints}
       />
+
       <ModalUserPointsHistory
         open={historyModalState.open}
         onClose={handleCloseHistoryModal}
         selectedUserPoints={historyModalState.selectedUserPoints}
         restaurantId={user?.id}
       />
+
+      {AlertComponent}
     </Box>
   );
 };

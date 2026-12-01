@@ -106,9 +106,15 @@ export const AdminOrderNavbar = ({
             event.preventDefault();
             onSearch();
           }}
-          sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}
+          sx={{
+            display: "flex",
+            gap: 1,
+            width: { xs: "100%", sm: "auto" },
+            minWidth: 0,
+          }}
         >
           <TextField
+            fullWidth
             label="Nombre o teléfono"
             placeholder="Buscar..."
             size="small"
@@ -148,7 +154,8 @@ export const AdminOrderNavbar = ({
             }}
             sx={{
               fontFamily: "fontFamily.secondary",
-              minWidth: { xs: 200, sm: 240 },
+              minWidth: 0,
+              width: { xs: "100%", sm: 240 },
             }}
           />
         </Box>
