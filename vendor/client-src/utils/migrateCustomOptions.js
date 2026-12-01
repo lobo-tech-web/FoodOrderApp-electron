@@ -86,13 +86,13 @@ export const getSelectedOptionItems = (productOptions, customizations) => {
                     optionId: option.id,
                     optionName: option.name,
                     optionType: option.type,
-                    reportCategory: option.reportCategory ?? null,
                     optionPriority: Number(option.priority ?? 10),
                     itemId: item.id,
                     itemPriority: Number(item.priority ?? 10),
                     name: item.name,
                     extraCost: Number(item.extraCost || 0),
                     quantity: Number(selectedMap[item.id || item.name]) || 1,
+                    reportCategory: option.reportCategory ?? null,
                     source: option.source,
                 }));
 
