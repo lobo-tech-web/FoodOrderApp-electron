@@ -9,23 +9,9 @@ const apiURLPostProducts = import.meta.env.VITE_API_PRODUCTS_POST_ROUTER;
 const apiURLDeleteProducts = import.meta.env.VITE_API_PRODUCTS_DELETE_ROUTER;
 // <-------------
 
-// ---- Helpers ----
-const PRODUCT_FIELDS_TO_OMIT = new Set([
-    'customOptions',
-    'productCustomOptions',
-    'category',
-]);
-
-const appendProductFormData = (formData, productData) => {
-    Object.entries(productData).forEach(([key, value]) => {
-        if (PRODUCT_FIELDS_TO_OMIT.has(key)) return;
-        if (value === undefined) return;
-        if (value === null) return;
-
-        formData.append(key, value);
-    });
-};
-// -----------------
+// ---- Utils ----
+import { createProductFormData } from '@/utils/productFormData.js';
+// ---------------
 
 // OBTENER TODOS LOS PRODUCTOS
 export const getAllProductsService = async (userId, name) => {
@@ -71,8 +57,7 @@ export const getProductByIDService = async (productID) => {
 // ACTUALIZAR PRODUCTO
 export const updateProductService = async (productData) => {
     try {
-        const data = new FormData();
-        appendProductFormData(data, productData);
+        const data = createProductFormData(productData);
 
         const response = await apiWithToken.put(apiURLPutProducts, data, {
             headers: {
@@ -122,8 +107,7 @@ export const updateProductsPriceService = async (productDataPrices) => {
 // AGREGAR PRODUCTO
 export const addProductService = async (productData) => {
     try {
-        const data = new FormData();
-        appendProductFormData(data, productData);
+        const data = createProductFormData(productData);
 
         const response = await apiWithToken.post(apiURLPostProducts, data, {
             headers: {

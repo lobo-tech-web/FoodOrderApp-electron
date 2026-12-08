@@ -1,3 +1,4 @@
+import { getProductCategoryIds } from '@/utils/productCategories.js';
 import { useMemo, useState } from "react";
 
 // ---- Material UI ----
@@ -64,7 +65,7 @@ export const TotemProductSelectionStep = ({
       sortTotemProducts(
         (catalog?.products || []).filter(
           (item) =>
-            (!categories.length || categories.includes(item.categoryId)) &&
+            (!categories.length || getProductCategoryIds(item).some(id => categories.map(String).includes(id))) &&
             `${item.name} ${item.description || ""}`
               .toLocaleLowerCase("es-AR")
               .includes(search.trim().toLocaleLowerCase("es-AR")),

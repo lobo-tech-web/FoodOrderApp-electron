@@ -1,4 +1,4 @@
-import { createContext, useContext, useReducer, useCallback } from 'react';
+import { createContext, useContext, useReducer, useCallback } from "react";
 
 // ---- SERVICES ----
 import {
@@ -6,17 +6,17 @@ import {
   addProductService,
   updateProductService,
   deleteProductService,
-} from '../services/products.js';
+} from "../services/products.js";
 import {
   getAllCategoryServices,
   addNewCategoryServices,
   updateCategoryServices,
-} from '../services/categorys.js';
+} from "../services/categorys.js";
 import {
   getCustomOptionByRestaurantServices,
   assignProductsToCustomOptionServices,
   deleteCustomOptionServices,
-} from '../services/customOption.js';
+} from "../services/customOption.js";
 // -------------------
 
 // ---- OFFLINE STORAGE ----
@@ -26,8 +26,12 @@ import {
   isForcedOfflineMode,
   isNetworkError,
   setBackendReachable,
-} from '@/utils/offlineStorage.js';
+} from "@/utils/offlineStorage.js";
 // -------------------------
+
+// ---- Utils ----
+import { getProductCategoryNames } from "@/utils/productCategories.js";
+// ---------------
 
 // CREACIÓN DEL CONTEXTO
 export const ProductContext = createContext();
@@ -42,21 +46,21 @@ const initialState = {
 
 // TIPOS DE ACCION ---->
 const ACTION_TYPES = {
-  GET_ALL_PRODUCTS: 'GET_ALL_PRODUCTS',
-  GET_PRODUCT_BY_NAME: 'GET_PRODUCT_BY_NAME',
-  SEARCH_PRODUCT_BY_NAME: 'SEARCH_PRODUCT_BY_NAME',
-  ADD_PRODUCT: 'ADD_PRODUCT',
-  UPDATE_PRODUCT: 'UPDATE_PRODUCT',
-  DELETE_PRODUCT: 'DELETE_PRODUCT',
-  FILTER_BY_STATUS: 'FILTER_BY_STATUS',
-  FILTER_BY_CATEGORY: 'FILTER_BY_CATEGORY',
-  GET_ALL_CATEGORYS: 'GET_ALL_CATEGORYS',
-  ADD_CATEGORY: 'ADD_CATEGORY',
-  UPDATE_CATEGORY: 'UPDATE_CATEGORY',
-  CLEAR_ALL_PRODUCT_CONTEXT: 'CLEAR_ALL_PRODUCT_CONTEXT',
-  GET_ALL_CUSTOM_OPTIONS: 'GET_ALL_CUSTOM_OPTIONS',
-  PUT_ASSIGN_PRODUCTS_TO_CUSTOM_OPTION: 'PUT_ASSIGN_PRODUCTS_TO_CUSTOM_OPTION',
-  DELETE_CUSTOM_OPTION: 'DELETE_CUSTOM_OPTION',
+  GET_ALL_PRODUCTS: "GET_ALL_PRODUCTS",
+  GET_PRODUCT_BY_NAME: "GET_PRODUCT_BY_NAME",
+  SEARCH_PRODUCT_BY_NAME: "SEARCH_PRODUCT_BY_NAME",
+  ADD_PRODUCT: "ADD_PRODUCT",
+  UPDATE_PRODUCT: "UPDATE_PRODUCT",
+  DELETE_PRODUCT: "DELETE_PRODUCT",
+  FILTER_BY_STATUS: "FILTER_BY_STATUS",
+  FILTER_BY_CATEGORY: "FILTER_BY_CATEGORY",
+  GET_ALL_CATEGORYS: "GET_ALL_CATEGORYS",
+  ADD_CATEGORY: "ADD_CATEGORY",
+  UPDATE_CATEGORY: "UPDATE_CATEGORY",
+  CLEAR_ALL_PRODUCT_CONTEXT: "CLEAR_ALL_PRODUCT_CONTEXT",
+  GET_ALL_CUSTOM_OPTIONS: "GET_ALL_CUSTOM_OPTIONS",
+  PUT_ASSIGN_PRODUCTS_TO_CUSTOM_OPTION: "PUT_ASSIGN_PRODUCTS_TO_CUSTOM_OPTION",
+  DELETE_CUSTOM_OPTION: "DELETE_CUSTOM_OPTION",
 };
 // <----------------------------------
 
@@ -74,7 +78,7 @@ const productReducer = (state, action) => {
     case ACTION_TYPES.SEARCH_PRODUCT_BY_NAME: {
       const searchTerm = action.payload.toLowerCase();
       const filteredProducts = state.allProducts.filter((product) =>
-        product.name.toLowerCase().includes(searchTerm)
+        product.name.toLowerCase().includes(searchTerm),
       );
 
       return {
@@ -102,10 +106,10 @@ const productReducer = (state, action) => {
     case ACTION_TYPES.UPDATE_PRODUCT: {
       const updatedProduct = action.payload;
       const updatedAllProducts = state.allProducts.map((product) =>
-        product.id === updatedProduct.id ? updatedProduct : product
+        product.id === updatedProduct.id ? updatedProduct : product,
       );
       const updatedProducts = state.products.map((product) =>
-        product.id === updatedProduct.id ? updatedProduct : product
+        product.id === updatedProduct.id ? updatedProduct : product,
       );
 
       return {
@@ -119,10 +123,10 @@ const productReducer = (state, action) => {
       const productId = action.payload;
 
       const updatedAllProducts = state.allProducts.filter(
-        (product) => product.id !== productId
+        (product) => product.id !== productId,
       );
       const updatedProducts = state.products.filter(
-        (product) => product.id !== productId
+        (product) => product.id !== productId,
       );
 
       return {
@@ -134,7 +138,7 @@ const productReducer = (state, action) => {
 
     case ACTION_TYPES.FILTER_BY_STATUS: {
       let filteredSource =
-        action.payload === 'all'
+        action.payload === "all"
           ? state.allProducts
           : state.allProducts.filter((elem) => elem.status === action.payload);
 
@@ -146,12 +150,12 @@ const productReducer = (state, action) => {
 
     case ACTION_TYPES.FILTER_BY_CATEGORY: {
       let filteredSource =
-        action.payload === 'all'
+        action.payload === "all"
           ? state.allProducts
-          : state.allProducts.filter(
-              (elem) =>
-                elem.category.name.toLowerCase() ===
-                action.payload.toLowerCase()
+          : state.allProducts.filter((elem) =>
+              getProductCategoryNames(elem).some(
+                (name) => name.toLowerCase() === action.payload.toLowerCase(),
+              ),
             );
 
       return {
@@ -177,7 +181,7 @@ const productReducer = (state, action) => {
     case ACTION_TYPES.UPDATE_CATEGORY: {
       const updatedCategory = action.payload;
       const updatedAllCategorys = state.categorys.map((category) =>
-        category.id === updatedCategory.id ? updatedCategory : category
+        category.id === updatedCategory.id ? updatedCategory : category,
       );
 
       return {
@@ -205,7 +209,7 @@ const productReducer = (state, action) => {
       return {
         ...state,
         customOptions: state.customOptions.map((option) =>
-          option.id === updated.id ? updated : option
+          option.id === updated.id ? updated : option,
         ),
       };
     }
@@ -219,7 +223,7 @@ const productReducer = (state, action) => {
         return {
           ...product,
           productCustomOptions: product.productCustomOptions.filter(
-            (option) => option.id !== optionId
+            (option) => option.id !== optionId,
           ),
         };
       };
@@ -227,7 +231,7 @@ const productReducer = (state, action) => {
       return {
         ...state,
         customOptions: state.customOptions.filter(
-          (option) => option.id !== optionId
+          (option) => option.id !== optionId,
         ),
         allProducts: state.allProducts.map(removeOptionFromProduct),
         products: state.products.map(removeOptionFromProduct),
@@ -281,7 +285,7 @@ export const ProductProvider = ({ children }) => {
       if (userId && name) {
         const response = await getAllProductsService(userId, name);
         if (!response || response.length === 0)
-          throw new Error('Producto no encontrado');
+          throw new Error("Producto no encontrado");
         dispatch({
           type: ACTION_TYPES.GET_PRODUCT_BY_NAME,
           payload: response,
@@ -493,11 +497,11 @@ export const ProductProvider = ({ children }) => {
           error?.message ||
           error.response?.data?.message ||
           error.message ||
-          'Error al eliminar la personalización'
+          "Error al eliminar la personalización"
         );
       }
     },
-    [getAllProducts]
+    [getAllProducts],
   );
 
   return (

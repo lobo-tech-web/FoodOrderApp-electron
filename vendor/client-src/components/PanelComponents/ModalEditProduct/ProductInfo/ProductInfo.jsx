@@ -1,9 +1,12 @@
+import { updateProductCategories } from "@/utils/productCategories.js";
 // ---- MATERIAL UI ----
 import {
   Box,
   Button,
   TextField,
   FormControl,
+  FormHelperText,
+  Checkbox,
   Select,
   MenuItem,
   Typography,
@@ -280,51 +283,115 @@ export const ProductInfo = ({
 
         <Box>
           <Box sx={labelContainerStyle}>
-            <Typography sx={labelStyle}>CATEGORIAS</Typography>
+            <Typography sx={labelStyle}>
+              CATEGORÍAS A MOSTRAR EN EL MENÚ
+            </Typography>
           </Box>
+
           <FormControl fullWidth required sx={textFieldStyle}>
             <Select
-              value={product.category || ""}
-              sx={{ fontFamily: "fontFamily.terciary", color: "text.primary" }}
-              onChange={(e) => {
-                const selectedCategory = allCategories.find(
-                  (category) => category?.name === e.target.value,
-                );
-                if (selectedCategory) {
-                  setProduct((prev) => ({
-                    ...prev,
-                    category: selectedCategory?.name,
-                    categoryId: selectedCategory?.id,
-                  }));
-                }
-              }}
-              error={!product.category}
-              helperText={!product.category ? "Seleccione una categoría" : ""}
+              multiple
               displayEmpty
-              renderValue={(selected) => {
-                if (!selected) {
-                  return (
-                    <Typography sx={{ color: "text.secondary" }}>
-                      Selecciona una categoria
-                    </Typography>
-                  );
-                }
-                return selected;
+              inputProps={{ "aria-label": "Categorías del producto" }}
+              value={product.categoryIds || []}
+              onChange={(event) => {
+                const ids =
+                  typeof event.target.value === "string"
+                    ? event.target.value.split(",")
+                    : event.target.value;
+                setProduct((previous) =>
+                  updateProductCategories(previous, ids, allCategories),
+                );
               }}
+              renderValue={(ids) =>
+                ids.length
+                  ? allCategories
+                      .filter((category) => ids.includes(String(category.id)))
+                      .map((category) => category.name)
+                      .join(" - ")
+                  : "Seleccioná una o más categorías"
+              }
+              error={!product.categoryIds?.length}
             >
               {allCategories.map((category) => (
                 <MenuItem
-                  key={category?.id}
-                  value={category?.name}
+                  key={category.id}
+                  value={String(category.id)}
                   sx={{
                     fontFamily: "fontFamily.secondary",
-                    color: "text.primary",
+                    fontSize: "0.8rem",
                   }}
                 >
-                  {category?.name}
+                  <Checkbox
+                    checked={(product.categoryIds || []).includes(
+                      String(category.id),
+                    )}
+                  />
+                  {category.name}
                 </MenuItem>
               ))}
             </Select>
+            <FormHelperText
+              sx={{ fontFamily: "fontFamily.secondary", color: "primary.main" }}
+            >
+              El producto aparecerá en cada categoría adicional seleccionada.
+            </FormHelperText>
+          </FormControl>
+
+          <Box sx={{ ...labelContainerStyle, mt: 2 }}>
+            <Typography sx={labelStyle}>CATEGORÍA PRINCIPAL</Typography>
+          </Box>
+
+          <FormControl
+            fullWidth
+            required
+            disabled={!product.categoryIds?.length}
+            sx={textFieldStyle}
+          >
+            <Select
+              displayEmpty
+              inputProps={{ "aria-label": "Categoría principal del producto" }}
+              value={product.categoryId || ""}
+              onChange={(event) =>
+                setProduct((previous) => ({
+                  ...previous,
+                  categoryId: event.target.value,
+                  category:
+                    allCategories.find(
+                      (category) => String(category.id) === event.target.value,
+                    )?.name || "",
+                }))
+              }
+            >
+              {!product.categoryId && (
+                <MenuItem
+                  value=""
+                  disabled
+                  sx={{ fontFamily: "fontFamily.secondary" }}
+                >
+                  Seleccioná una categoría
+                </MenuItem>
+              )}
+              {allCategories
+                .filter((category) =>
+                  (product.categoryIds || []).includes(String(category.id)),
+                )
+                .map((category) => (
+                  <MenuItem
+                    key={category.id}
+                    value={String(category.id)}
+                    sx={{ fontFamily: "fontFamily.secondary" }}
+                  >
+                    {category.name}
+                  </MenuItem>
+                ))}
+            </Select>
+
+            <FormHelperText
+              sx={{ fontFamily: "fontFamily.secondary", color: "primary.main" }}
+            >
+              Se utiliza como categoría principal en los reportes.
+            </FormHelperText>
           </FormControl>
         </Box>
       </Paper>

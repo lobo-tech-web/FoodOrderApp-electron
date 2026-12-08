@@ -1,3 +1,4 @@
+import { getProductCategoryIds } from '@/utils/productCategories.js';
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 
 // ---- MATERIAL UI ----
@@ -114,13 +115,10 @@ export const ToroProductsPage = () => {
     for (const product of allProducts) {
       if (!product.status) continue;
 
-      const categoryId = product.categoryId;
-
-      if (!map[categoryId]) {
-        map[categoryId] = [];
+      for (const categoryId of getProductCategoryIds(product)) {
+        if (!map[categoryId]) map[categoryId] = [];
+        map[categoryId].push(product);
       }
-
-      map[categoryId].push(product);
     }
 
     Object.values(map).forEach((products) => {

@@ -10,6 +10,7 @@ export const initialUpdateProductState = {
     redeemPoints: 0,
     category: '',
     categoryId: '',
+    categoryIds: [],
     userId: '',
     isSinTacc: false,
     isVeggie: false,
@@ -30,6 +31,7 @@ export const initialCreateProductState = {
     redeemPoints: 0,
     category: '',
     categoryId: '',
+    categoryIds: [],
     userId: '',
     isSinTacc: false,
     isVeggie: false,
@@ -47,36 +49,36 @@ export const hasSpecialTitle = (product) =>
 // Función para validar entrada numérica
 const isValidNumericInput = (value) => {
     // Permite números, un punto decimal y string vacío
-    const numericRegex = /^(\d*\.?\d*)$/
-    return numericRegex.test(value) || value === ""
-}
+    const numericRegex = /^(\d*\.?\d*)$/;
+    return numericRegex.test(value) || value === "";
+};
 
 // Función para validar solo números enteros
 const isValidInteger = (value) => {
-    const integerRegex = /^\d*$/
-    return integerRegex.test(value) || value === ""
-}
+    const integerRegex = /^\d*$/;
+    return integerRegex.test(value) || value === "";
+};
 
 // Función para formatear valores numéricos
 const formatNumericValue = (value, allowDecimals = true) => {
-    if (value === "") return ""
+    if (value === "") return "";
 
     // Remover caracteres no válidos
-    let cleanValue = value.toString().replace(/[^\d.]/g, "")
+    let cleanValue = value.toString().replace(/[^\d.]/g, "");
 
     if (!allowDecimals) {
         // Solo números enteros
-        cleanValue = cleanValue.replace(/\./g, "")
+        cleanValue = cleanValue.replace(/\./g, "");
     } else {
         // Solo un punto decimal
-        const parts = cleanValue.split(".")
+        const parts = cleanValue.split(".");
         if (parts.length > 2) {
             cleanValue = parts[0] + "." + parts.slice(1).join("")
         }
-    }
+    };
 
-    return cleanValue
-}
+    return cleanValue;
+};
 
 // Configuración de campos numéricos
 const numericFieldsConfig = {
@@ -89,9 +91,7 @@ const numericFieldsConfig = {
     rewardPoints: { allowDecimals: false, min: 0 },
     redeemPoints: { allowDecimals: false, min: 0 },
     priority: { allowDecimals: false, min: 1 },
-}
-
-
+};
 
 export const updateField = (setState, field, value) => {
     setState((prev) => ({
@@ -121,17 +121,16 @@ export const handleInputChange = (setState, { target: { name, value, checked, ty
 
         // Validar rango si está definido
         if (formattedValue !== "" && !isNaN(formattedValue)) {
-            const numValue = Number.parseFloat(formattedValue)
+            const numValue = Number.parseFloat(formattedValue);
 
-            if (config.min !== undefined && numValue < config.min) return
+            if (config.min !== undefined && numValue < config.min) return;
 
-            if (config.max !== undefined && numValue > config.max) return
+            if (config.max !== undefined && numValue > config.max) return;
         }
 
-        updateField(setState, name, formattedValue)
-        return
+        updateField(setState, name, formattedValue);
+        return;
     }
-
     // Para campos no numéricos, usar el valor directamente
-    updateField(setState, name, value)
+    updateField(setState, name, value);
 };

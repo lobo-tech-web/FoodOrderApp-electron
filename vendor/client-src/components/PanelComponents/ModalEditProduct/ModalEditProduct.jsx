@@ -1,3 +1,4 @@
+import { getProductCategoryIds } from '@/utils/productCategories.js';
 import { useState, useEffect, useMemo, useCallback } from "react";
 
 // ---- MATERIAL UI ----
@@ -132,7 +133,7 @@ export const ModalEditProduct = ({
 
   // Función para limpiar las propiedades que no queremos enviar al back
   const buildProductPayload = (product) => {
-    const { customOptions, productCustomOptions, category, ...payload } =
+    const { customOptions, productCustomOptions, category, categories, linkedCategories, ...payload } =
       product;
 
     return payload;
@@ -183,6 +184,7 @@ export const ModalEditProduct = ({
           ...showProduct,
           category: showProduct?.category?.name,
           categoryId: showProduct?.categoryId,
+          categoryIds: getProductCategoryIds(showProduct),
           customOptions: [],
           productCustomOptions: [],
         });

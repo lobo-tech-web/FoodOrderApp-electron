@@ -142,7 +142,7 @@ export const ModalEditCategory = ({
     // SI LA CATEGORIA CONTIENE PRODUCTOS NO ELIMINARLA
     if (Number(selectedCategoryItems) > 0) {
       showAlert(
-        'No se puede eliminar una categoria con productos asignados',
+        'Reasigná la categoría principal de los productos antes de eliminar esta categoría',
         'warning'
       );
       return;

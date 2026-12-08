@@ -41,6 +41,7 @@ import { ModalProductCustomization } from "@/components/PanelComponents/ModalPro
 
 // ---- UTILS ----
 import { getProductOptionsForUI } from "@/utils/migrateCustomOptions.js";
+import { getProductCategoryNames } from "@/utils/productCategories.js";
 import {
   formatCurrency,
   getProductBasePrice,
@@ -70,9 +71,7 @@ export const ModalSelectProducts = ({
   });
 
   const categories = useMemo(() => {
-    const values = products
-      .map((product) => product.category?.name || product.category)
-      .filter(Boolean);
+    const values = products.flatMap(getProductCategoryNames).filter(Boolean);
 
     return ["TODOS", ...new Set(values)];
   }, [products]);
@@ -81,10 +80,11 @@ export const ModalSelectProducts = ({
     const term = searchTerm.trim().toLowerCase();
 
     return products.filter((product) => {
-      const productCategory = product.category?.name || product.category;
+      const productCategories = getProductCategoryNames(product);
+
       const matchesCategory =
         selectedCategories.length === 0 ||
-        selectedCategories.includes(productCategory);
+        productCategories.some((name) => selectedCategories.includes(name));
       const matchesSearch =
         !term ||
         product.name?.toLowerCase().includes(term) ||

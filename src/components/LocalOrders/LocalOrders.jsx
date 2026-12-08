@@ -1,3 +1,4 @@
+import { getProductCategoryNames } from '@/utils/productCategories.js';
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -178,7 +179,7 @@ export const LocalOrders = () => {
 
   const categories = useMemo(() => {
     const values = availableProducts
-      .map((product) => product.category?.name)
+      .flatMap(getProductCategoryNames)
       .filter(Boolean);
     return ["TODOS", ...new Set(values)];
   }, [availableProducts]);
@@ -188,7 +189,7 @@ export const LocalOrders = () => {
     return availableProducts.filter((product) => {
       const matchesCategory =
         selectedCategories.length === 0 ||
-        selectedCategories.includes(product.category?.name);
+        getProductCategoryNames(product).some(name => selectedCategories.includes(name));
       const matchesSearch =
         !term ||
         product.name?.toLowerCase().includes(term) ||

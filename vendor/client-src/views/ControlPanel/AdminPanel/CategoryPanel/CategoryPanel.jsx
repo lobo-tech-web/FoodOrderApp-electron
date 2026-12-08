@@ -1,3 +1,4 @@
+import { productHasCategory } from "@/utils/productCategories.js";
 import { useState, useMemo, useCallback } from "react";
 
 // ---- MATERIAL UI ----
@@ -52,7 +53,7 @@ export const CategoryPanel = ({ user }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const { AlertComponent, showAlert } = useAlert();
-  const { productState, getAllCategorys } = useProducts();
+  const { productState, getAllCategorys, getAllProducts } = useProducts();
 
   // TRAEMOS LAS CATEGORIAS DEL CONTEXT
   const allCategorys = useMemo(
@@ -69,8 +70,8 @@ export const CategoryPanel = ({ user }) => {
   // Contar productos por categoría
   const categoryCounts = useCallback(
     (category) => {
-      return allProducts.filter(
-        (product) => product?.categoryId === category.id,
+      return allProducts.filter((product) =>
+        productHasCategory(product, category.id),
       ).length;
     },
     [allProducts],
@@ -84,18 +85,22 @@ export const CategoryPanel = ({ user }) => {
   const [loading, setLoading] = useState(false);
 
   const [open, setOpen] = useState(false);
+
   const handleOpen = (category) => {
     setSelectedCategory(category);
-    const quantity = categoryCounts(category);
+    const quantity = allProducts.filter(
+      (product) => String(product.categoryId) === String(category.id),
+    ).length;
     setSelectedCategoryItems(quantity);
     setOpen(true);
   };
+
   const handleClose = () => setOpen(false);
 
   const fetchCategorys = async () => {
     setLoading(true);
     try {
-      await getAllCategorys(user.id);
+      await Promise.all([getAllCategorys(user.id), getAllProducts(user.id)]);
     } catch (error) {
       console.error("Error al obtener las categorias:", error);
     } finally {
@@ -198,7 +203,7 @@ export const CategoryPanel = ({ user }) => {
           </Typography>
         </Box>
       )}
-      {AlertComponent}
+
       <ModalEditCategory
         show={open}
         handleClose={handleClose}
@@ -208,6 +213,8 @@ export const CategoryPanel = ({ user }) => {
         selectedCategoryItems={selectedCategoryItems}
         fetchCategorys={fetchCategorys}
       />
+
+      {AlertComponent}
     </Box>
   );
 };

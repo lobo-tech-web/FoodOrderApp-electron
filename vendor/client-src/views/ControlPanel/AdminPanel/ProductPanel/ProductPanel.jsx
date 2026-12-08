@@ -1,3 +1,7 @@
+import {
+  productHasCategory,
+  getProductCategoryNames,
+} from "@/utils/productCategories.js";
 import { useState, useMemo } from "react";
 
 // ---- MATERIAL UI ----
@@ -105,8 +109,7 @@ export const ProductPanel = ({ user }) => {
       (product) =>
         normalize(product.name).includes(search) &&
         (filters.category === "all" ||
-          String(product.categoryId ?? product.category?.id) ===
-            filters.category) &&
+          productHasCategory(product, filters.category)) &&
         (filters.status === "all" ||
           product.status === (filters.status === "true")),
     );
@@ -302,7 +305,7 @@ export const ProductPanel = ({ user }) => {
                     </TableCell>
 
                     <TableCell sx={tableCellStyle}>
-                      {product?.category?.name}
+                      {getProductCategoryNames(product).join(" · ")}
                     </TableCell>
 
                     <TableCell
