@@ -9,7 +9,7 @@ import {
 
 export const ORDER_TYPES = [
   {
-    value: "ESPERA EN LOCAL",
+    value: "PARA LLEVAR",
     title: "Para llevar",
     description: "Retira el pedido en el mostrador",
     icon: <TakeAwayIcon />,

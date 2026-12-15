@@ -154,6 +154,7 @@ export const CategoryPanel = ({ user }) => {
             <TableBody sx={{ bgcolor: "background.paper" }}>
               {allCategorys.map((category) => (
                 <TableRow key={category.id} sx={{ textAlign: "center" }}>
+                  {/* <TableCell sx={tableCellStyle}>{category.id}</TableCell> */}
                   <TableCell sx={tableCellStyle}>{category.position}</TableCell>
                   <TableCell sx={tableCellStyle}>{category.name}</TableCell>
                   <TableCell sx={tableCellStyle}>

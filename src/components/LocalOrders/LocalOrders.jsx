@@ -1,4 +1,3 @@
-import { getProductCategoryNames } from '@/utils/productCategories.js';
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -45,6 +44,7 @@ import { useOrders } from "@/context/Orders.jsx";
 // -----------------
 
 // ---- Utils ----
+import { getProductCategoryNames } from "@/utils/productCategories.js";
 import {
   calculateFinalProductPrice,
   calculateProductTotals,
@@ -125,9 +125,6 @@ export const LocalOrders = () => {
     [restaurantData.paymentMethods],
   );
 
-  const resolvedOrderStatus =
-    orderType === "ESPERA EN LOCAL" ? "FINALIZADO" : "PENDIENTE A CONFIRMAR";
-
   const hasSelectedOpenCash = Boolean(
     selectedCashRegisterId &&
     cashSession?.id &&
@@ -189,7 +186,9 @@ export const LocalOrders = () => {
     return availableProducts.filter((product) => {
       const matchesCategory =
         selectedCategories.length === 0 ||
-        getProductCategoryNames(product).some(name => selectedCategories.includes(name));
+        getProductCategoryNames(product).some((name) =>
+          selectedCategories.includes(name),
+        );
       const matchesSearch =
         !term ||
         product.name?.toLowerCase().includes(term) ||
@@ -597,7 +596,7 @@ export const LocalOrders = () => {
         contactPhone: customer?.phone || "SIN ESPECIFICAR",
         orderType,
         comentary: "",
-        status: resolvedOrderStatus,
+        status: "FINALIZADO",
         cashRegisterId: selectedCashRegisterId || null,
         isPaid: shouldCreatePaid,
         ...(shouldCreatePaid &&
@@ -871,7 +870,7 @@ export const LocalOrders = () => {
             clientName: checkout.clientName,
             paymentMethod: checkout.paymentMethod,
             totalAmount: discountSummary.totalAmount,
-            status: resolvedOrderStatus,
+            status: "FINALIZADO",
           }}
           displayID="NUEVO"
           loading={loading}
@@ -884,6 +883,7 @@ export const LocalOrders = () => {
           }
           enabledPaymentMethods={paymentMethods.map((method) => method.value)}
         />
+
         {AlertComponent}
       </Box>
     </ThemeProvider>
