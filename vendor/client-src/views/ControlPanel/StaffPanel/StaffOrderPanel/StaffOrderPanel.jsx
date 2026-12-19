@@ -40,6 +40,10 @@ import { ModalConfirmOrderPaid } from "@/components/PanelComponents/ModalConfirm
 
 // ---- Utils ----
 import { getDateNowDayjs } from "@/utils/clientWorking.js";
+import {
+  filterOrdersByStatuses,
+  getOrderStatusesLabel,
+} from "@/utils/orderStatusFilters.js";
 import { getConfiguredPaymentMethods } from "@/utils/components/PaymentUtils.jsx";
 import {
   isTerminalOrderStatus,
@@ -169,7 +173,7 @@ export const StaffOrderPanel = ({
     );
   }, []);
 
-  const [statusFilter, setStatusFilter] = useState("TODOS");
+  const [statusFilter, setStatusFilter] = useState([]);
   const [orderTypeFilter, setOrderTypeFilter] = useState("TODOS");
 
   const resetFilterSelection = () => {
@@ -188,7 +192,7 @@ export const StaffOrderPanel = ({
   };
 
   const handleClearFilters = () => {
-    setStatusFilter("TODOS");
+    setStatusFilter([]);
     setOrderTypeFilter("TODOS");
     resetFilterSelection();
   };
@@ -202,10 +206,7 @@ export const StaffOrderPanel = ({
   );
 
   const filteredOrders = useMemo(
-    () =>
-      statusFilter === "TODOS"
-        ? ordersFilteredByType
-        : ordersFilteredByType.filter((order) => order.status === statusFilter),
+    () => filterOrdersByStatuses(ordersFilteredByType, statusFilter),
     [ordersFilteredByType, statusFilter],
   );
 
@@ -223,10 +224,7 @@ export const StaffOrderPanel = ({
   }, [ordersFilteredByType]);
 
   const orderTypeCounts = useMemo(() => {
-    const base =
-      statusFilter === "TODOS"
-        ? allOrders
-        : allOrders.filter((order) => order.status === statusFilter);
+    const base = filterOrdersByStatuses(allOrders, statusFilter);
     const counts = { TODOS: base.length };
     base.forEach((order) => {
       counts[order.orderType] = (counts[order.orderType] || 0) + 1;
@@ -473,7 +471,7 @@ export const StaffOrderPanel = ({
         period={period}
         onPeriodChange={(nextPeriod) => {
           setPeriod(nextPeriod);
-          handleClearFilters();
+          resetFilterSelection();
         }}
         periodDisabled={isProtected}
         onRefresh={fetchOrders}
@@ -660,7 +658,8 @@ export const StaffOrderPanel = ({
                     color: "primary.main",
                   }}
                 >
-                  Estado: {statusFilter} · Entrega: {orderTypeFilter}
+                  Estado: {getOrderStatusesLabel(statusFilter)} · Entrega:{" "}
+                  {orderTypeFilter}
                 </Typography>
               )}
             </Box>

@@ -1,8 +1,11 @@
+// ---- Utils ----
 import { cleanMoneyValue, formatCurrency } from '@/utils/orderCalculations.js';
+import { getOrderDisplayNumber, hasProvisionalOrderNumber } from '@/utils/orderReference.js';
 import {
   formatCustomOptionForTicketPrint,
   getSortedCustomOptionsForPrint,
 } from '@/utils/printCustomOptions.js';
+// ---------------
 
 const escapeHtml = (value) =>
   String(value ?? '')
@@ -35,14 +38,7 @@ const getOrderDateParts = (order = {}) => {
   };
 };
 
-const getOrderNumber = (order = {}, options = {}) =>
-  order.dailyOrderNumber ||
-  options.orderIndex ||
-  order.orderIndex ||
-  order.orderNumber ||
-  order.number ||
-  order.id ||
-  '';
+const getOrderNumber = getOrderDisplayNumber;
 
 const getBusinessName = (order = {}, options = {}) =>
   options.businessName ||
@@ -195,17 +191,24 @@ const getPointsHtml = (order = {}) => {
 
 export const buildOrderTicketHtml = (order = {}, options = {}) => {
   const { date, time } = getOrderDateParts(order);
+
   const orderNumber = getOrderNumber(order, options);
   const isLocalOrderTicket =
     options.variant === 'local-order' || order.ticketVariant === 'local-order';
   const businessName = normalizeUpper(getBusinessName(order, options), 'LOCAL');
+
   const ticketTitle = isLocalOrderTicket
     ? normalizeUpper(order.orderType, businessName)
     : businessName;
-  const ticketBadge = isLocalOrderTicket
-    ? `TE LLAMAN CON EL #${orderNumber}`
-    : `PEDIDO #${orderNumber}`;
+
+  const ticketBadge = hasProvisionalOrderNumber(order)
+    ? `PEDIDO PROVISORIO #${orderNumber}`
+    : isLocalOrderTicket
+      ? `TE LLAMAN CON EL #${orderNumber}`
+      : `PEDIDO #${orderNumber}`;
+
   const logoUrl = getBusinessLogoUrl(order, options);
+
   const subtotal = getProductsSubtotal(order);
   const serviceTax = getServiceTax(order);
   const deliveryCost = getDeliveryCost(order);
@@ -214,9 +217,12 @@ export const buildOrderTicketHtml = (order = {}, options = {}) => {
   const showSubtotal =
     isLocalOrderTicket ||
     serviceTax > 0 || deliveryCost > 0 || discountAmount > 0;
+
   const paidLabelHtml = isOrderPaid(order)
     ? '<div class="ticket-paid-label">PAGADO</div>'
-    : '';
+    : options.pendingCounterPayment
+      ? '<div class="ticket-paid-label">PENDIENTE DE PAGO<br />PAGAR EN MOSTRADOR</div>'
+      : '';
 
   return `<!doctype html>
   <html>

@@ -25,6 +25,7 @@ import SystemUpdateAltIcon from "@mui/icons-material/SystemUpdateAlt";
 import { PrinterConfigModal } from "@/components/PanelComponents/ModalEditOrder/PrinterConfig/PrinterConfigModal.jsx";
 import { AdminLogin } from "./components/AdminLogin/AdminLogin.jsx";
 import { LocalOrders } from "./components/LocalOrders/LocalOrders.jsx";
+import { OrderStatusDisplay } from "./components/OrderStatusDisplay/OrderStatusDisplay.jsx";
 // --------------------
 
 // ---- Panels ----
@@ -520,6 +521,15 @@ export const AdminDesktopApp = () => {
         <Route path="/dev-control-panel" element={<DevPanel />} />
         <Route path="/staff-panel" element={<StaffPanel />} />
         <Route path="/local-orders" element={<LocalOrders />} />
+        <Route
+          path="/order-status-display"
+          element={
+            <OrderStatusDisplay
+              businessName={"local"}
+              readyVisibilityMinutes={10}
+            />
+          }
+        />
         <Route path="/totem-devices" element={<TotemDevicesPanel />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

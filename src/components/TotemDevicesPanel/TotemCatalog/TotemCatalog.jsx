@@ -33,7 +33,6 @@ export const TotemCatalog = ({ device, connectionError }) => {
   const [cart, setCart] = useState([]);
 
   const [orderType, setOrderType] = useState("");
-  const [form, setForm] = useState({ name: "", cuit: "" });
   const [customer, setCustomer] = useState(null);
 
   const purchase = useTotemPurchase();
@@ -85,7 +84,6 @@ export const TotemCatalog = ({ device, connectionError }) => {
 
   const continueOrder = () => {
     setCustomer(null);
-    setForm({ name: "", cuit: "" });
 
     purchase.setPhase("identify");
   };
@@ -95,7 +93,6 @@ export const TotemCatalog = ({ device, connectionError }) => {
 
     if (result?.ok) {
       setCart([]);
-      setForm({ name: "", cuit: "" });
       setCustomer(null);
       setOrderType("");
       setSearch("");
@@ -215,30 +212,28 @@ export const TotemCatalog = ({ device, connectionError }) => {
           onBack={() => purchase.setPhase("cart")}
           onIdentified={(identified) => {
             setCustomer(identified);
-            setForm({ name: identified.name, cuit: identified.cuit });
             purchase.setPhase("customer");
           }}
           onGuest={() => {
             setCustomer(null);
-            setForm({ name: "", cuit: "" });
             purchase.setPhase("customer");
           }}
         />
       ) : purchase.phase === "customer" ? (
         <TotemCustomerStep
           cart={cart}
-          form={form}
-          setForm={setForm}
           customer={customer}
           onBack={() => purchase.setPhase("identify")}
-          onPay={() =>
+          pointAvailable={catalog?.paymentAvailability?.point === true}
+          onPay={(paymentMethod) =>
             purchase.create(
               checkoutPayload(
                 cart,
                 customer
                   ? { name: customer.name, cuit: customer.cuit }
-                  : { name: form.name, cuit: "" },
+                  : { name: "CREADO DESDE EL TOTEM", cuit: "" },
                 orderType,
+                paymentMethod,
               ),
             )
           }

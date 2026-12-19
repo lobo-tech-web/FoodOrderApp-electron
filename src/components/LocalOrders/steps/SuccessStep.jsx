@@ -9,6 +9,7 @@ import {
 
 // ---- Styles ----
 import { buttonStyle1 } from "../../styles/buttonStyle.js";
+import { getOrderDisplayNumber, hasProvisionalOrderNumber } from "@/utils/orderReference.js";
 // ----------------
 
 export const SuccessStep = ({ createdOrder, printStatus, onCreateNext }) => (
@@ -64,7 +65,7 @@ export const SuccessStep = ({ createdOrder, printStatus, onCreateNext }) => (
             overflowWrap: "anywhere",
           }}
         >
-          #{createdOrder?.orderIndex || createdOrder?.id}
+          #{getOrderDisplayNumber(createdOrder)}
         </Typography>
 
         <Typography
@@ -79,6 +80,12 @@ export const SuccessStep = ({ createdOrder, printStatus, onCreateNext }) => (
           ID #{createdOrder?.id || "SIN ID"}
         </Typography>
       </Stack>
+
+      {hasProvisionalOrderNumber(createdOrder) && (
+        <Alert severity="info" sx={{ mt: 2 }}>
+          Número provisorio. La referencia de entrega se asignará al sincronizar el pedido.
+        </Alert>
+      )}
 
       {printStatus && (
         <Alert

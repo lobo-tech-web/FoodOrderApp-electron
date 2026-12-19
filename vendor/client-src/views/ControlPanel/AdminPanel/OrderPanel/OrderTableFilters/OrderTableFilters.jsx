@@ -4,8 +4,7 @@ import { useId } from "react";
 import {
   Box,
   Paper,
-  Tabs,
-  Tab,
+  ToggleButton,
   Chip,
   Typography,
   Button,
@@ -31,6 +30,13 @@ import {
   Restaurant as RestaurantIcon,
 } from "@mui/icons-material";
 // ----------------------
+
+// ---- Utils ----
+import {
+  normalizeOrderStatuses,
+  toggleOrderStatus,
+} from "@/utils/orderStatusFilters.js";
+// ---------------
 
 // ---- Helpers ----
 const ORDER_STATUS_OPTIONS = [
@@ -122,9 +128,7 @@ export const OrderTableFilters = ({
   const isSmallScreen = useMediaQuery(theme.breakpoints.down("md"));
   const orderTypeLabelId = useId();
 
-  const activeStatus =
-    ORDER_STATUS_OPTIONS.find((item) => item.value === statusFilter) ||
-    ORDER_STATUS_OPTIONS[0];
+  const selectedStatuses = normalizeOrderStatuses(statusFilter);
 
   const activeOrderType =
     ORDER_TYPE_OPTIONS.find((item) => item.value === orderTypeFilter) ||
@@ -332,86 +336,93 @@ export const OrderTableFilters = ({
             overflow: "hidden",
           }}
         >
-          <Tabs
-            value={statusFilter}
-            onChange={(event, newValue) => onStatusChange(newValue)}
-            variant={isSmallScreen ? "scrollable" : "fullWidth"}
-            scrollButtons={isSmallScreen ? "auto" : false}
-            allowScrollButtonsMobile={isSmallScreen}
+          <Box
+            role="group"
+            aria-label="Estados de pedidos"
             sx={{
               width: "100%",
+              display: "flex",
+              overflowX: "auto",
               minHeight: 56,
               px: 0,
-              "& .MuiTabs-indicator": {
-                height: 3,
-                borderRadius: "3px 3px 0 0",
-                bgcolor: activeStatus.color,
-              },
             }}
           >
             {ORDER_STATUS_OPTIONS.map((status) => {
-              const selected = statusFilter === status.value;
+              const selected =
+                status.value === "TODOS"
+                  ? selectedStatuses.length === 0
+                  : selectedStatuses.includes(status.value);
               const count = getCount(statusCounts, status.value);
 
               return (
-                <Tab
+                <ToggleButton
                   key={status.value}
                   value={status.value}
-                  label={
-                    <Box
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 1,
-                      }}
-                    >
-                      <Box
-                        sx={{
-                          display: "flex",
-                          color: selected ? status.color : "text.disabled",
-                        }}
-                      >
-                        {status.icon}
-                      </Box>
-
-                      <Typography
-                        sx={{
-                          fontFamily: "fontFamily.secondary",
-                          fontSize: "0.75rem",
-                          color: selected ? status.color : "text.primary",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {status.label}
-                      </Typography>
-
-                      <Chip
-                        label={count}
-                        size="small"
-                        variant={selected ? "filled" : "outlined"}
-                        sx={{
-                          height: 21,
-                          minWidth: 28,
-                          fontFamily: "fontFamily.secondary",
-                          fontSize: "0.65rem",
-                          color: selected ? "#111" : "text.primary",
-                          bgcolor: selected ? status.color : "transparent",
-                          borderColor: selected ? status.color : "divider",
-                        }}
-                      />
-                    </Box>
+                  selected={selected}
+                  onChange={() =>
+                    onStatusChange(
+                      toggleOrderStatus(selectedStatuses, status.value),
+                    )
                   }
                   sx={{
                     minHeight: 56,
-                    minWidth: { xs: 120, md: 0 },
+                    flex: isSmallScreen ? "0 0 auto" : "1 1 0%",
+                    minWidth: isSmallScreen ? 120 : 0,
                     maxWidth: "none",
+                    border: 0,
+                    borderRadius: 0,
+                    borderBottom: "3px solid",
+                    borderBottomColor: selected ? status.color : "transparent",
                     textTransform: "none",
                     px: 1,
                   }}
-                />
+                >
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 1,
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        display: "flex",
+                        color: selected ? status.color : "text.disabled",
+                      }}
+                    >
+                      {status.icon}
+                    </Box>
+
+                    <Typography
+                      sx={{
+                        fontFamily: "fontFamily.secondary",
+                        fontSize: "0.75rem",
+                        color: selected ? status.color : "text.primary",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {status.label}
+                    </Typography>
+
+                    <Chip
+                      label={count}
+                      size="small"
+                      variant={selected ? "filled" : "outlined"}
+                      sx={{
+                        height: 21,
+                        minWidth: 28,
+                        fontFamily: "fontFamily.secondary",
+                        fontSize: "0.65rem",
+                        color: selected ? "#111" : "text.primary",
+                        bgcolor: selected ? status.color : "transparent",
+                        borderColor: selected ? status.color : "divider",
+                      }}
+                    />
+                  </Box>
+                </ToggleButton>
               );
             })}
-          </Tabs>
+          </Box>
         </Box>
       </Box>
     </Paper>

@@ -118,7 +118,7 @@ export const lobotechAppThemeLight = createTheme({
       terciary: "main-app-oswald",
     },
   },
-})
+});
 
 export const lobotechAppThemeDarkBlue = createTheme({
   palette: {
@@ -163,6 +163,58 @@ export const lobotechAppThemeDarkBlue = createTheme({
       terciary: '"Roboto", Arial, sans-serif',
     }
   }
+});
+
+
+// LOBOTECH THEME (LIGHT)
+export const toroThemeLight = createTheme({
+  palette: {
+    mode: "light",
+    primary: {
+      main: "#004E77", // Naranja mantenido
+      light: "#f8e71c", // Amarillo mantenido
+      dark: "#343a40", // Gris oscuro para contraste
+    },
+    secondary: {
+      main: "#6c757d", // Gris medio para secondary
+      dark: "#495057", // Gris más oscuro
+    },
+    background: {
+      main: "#fefae0",
+      default: "#fbfbfc",
+      paper: "#ffffff",
+      light: "#dee2e6",
+    },
+    button: {
+      shadow: 'rgba(245, 166, 35, 0.12)'
+    },
+    text: {
+      primary: "#212529", // Gris oscuro para texto principal
+      secondary: "#6c757d", // Gris medio para texto secundario
+      terciary: "#000", // Negro para texto terciario
+    },
+    loading: {
+      main: "#004E77", // Naranja mantenido
+      background: "#f8f9fa", // Fondo claro para loading
+    },
+    error: {
+      main: "#dc3545", // Rojo mantenido
+    },
+    success: {
+      main: "#28a745", // Verde mantenido
+    },
+    navbarmenu: {
+      background: "#edede9", // Fondo blanco para navbar
+      text: "#004E77", // Texto naranja mantenido
+    },
+  },
+  typography: {
+    fontFamily: {
+      primary: "main-app-oswald",
+      secondary: "main-app-text",
+      terciary: "main-app-oswald",
+    },
+  },
 });
 
 // THEME PARA LOS MODALES

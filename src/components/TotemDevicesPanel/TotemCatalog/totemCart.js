@@ -35,10 +35,11 @@ export const cartTotals = (cart) =>
     { amount: 0, points: 0 },
   );
 
-export const checkoutPayload = (cart, form, orderType) => ({
+export const checkoutPayload = (cart, form, orderType, paymentMethod = "MERCADO PAGO") => ({
   clientName: form.name.trim(),
   cuit: form.cuit.trim(),
   orderType,
+  paymentMethod,
   expectedTotal: cartTotals(cart).amount / 100,
   cartItems: cart.map((item) => ({
     productId: item.product.id,

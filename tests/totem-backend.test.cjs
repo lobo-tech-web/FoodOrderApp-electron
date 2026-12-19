@@ -112,13 +112,8 @@ const fixture = async (t) => {
     if (cache.has(filename)) return cache.get(filename).exports;
     const module = { exports: {} };
     cache.set(filename, module);
-    const staged = path.join(
-      __dirname,
-      "../.totem-backend-stage",
-      path.relative(apiRoot, filename),
-    );
     vm.runInNewContext(
-      fs.readFileSync(fs.existsSync(staged) ? staged : filename, "utf8"),
+      fs.readFileSync(filename, "utf8"),
       {
         module,
         exports: module.exports,
@@ -188,6 +183,7 @@ const fixture = async (t) => {
     baseURL,
     device: () => device,
     registers,
+    setPointAccount: (account) => { env.MP_POINT_ACCOUNTS = JSON.stringify({ [adminId]: account }); },
     setPendingCheckout: (checkout) => { pendingCheckout = checkout; },
   };
 };
@@ -209,6 +205,13 @@ test(
     const catalog = await flow.manager.getCatalog();
     assert.equal(catalog.ok, true);
     assert.equal(catalog.catalog.products[0].displayPrice, 900.05);
+    assert.equal(catalog.catalog.paymentAvailability.point, false);
+    flow.device().pointTerminalId = "test-terminal";
+    assert.equal((await flow.manager.getCatalog()).catalog.paymentAvailability.point, false);
+    flow.setPointAccount({ accessToken: "test-token", webhookSecret: "test-secret" });
+    assert.equal((await flow.manager.getCatalog()).catalog.paymentAvailability.point, true);
+    flow.device().pointTerminalId = "";
+    assert.equal((await flow.manager.getCatalog()).catalog.paymentAvailability.point, false);
     assert.equal((await flow.manager.authorizeExit("incorrect")).status, 403);
     assert.equal((await flow.manager.authorizeExit(flow.password)).ok, true);
     const reuse = await flow.manager.activate({

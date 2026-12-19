@@ -678,13 +678,32 @@ for (const [channel, method] of Object.entries({
 
 let printingTotemReceipt = false;
 ipcMain.handle("totem:print-receipt", async (event, id) => {
-  if (!isTotemMode || !isAuthorizedTotemEvent(event) || printingTotemReceipt) return { printed: false, message: "Impresión no disponible" };
+
+  if (!isTotemMode || !isAuthorizedTotemEvent(event) || printingTotemReceipt) {
+    return { printed: false, message: "Impresión no disponible" };
+  }
+
   printingTotemReceipt = true;
+
   try {
     const result = await totemManager.getCheckout(id);
-    if (!result.ok || result.checkout?.status !== "COMPLETED" || result.checkout.order?.isPaid !== true) return { printed: false, message: result.message || "El pago todavía no está confirmado" };
+    const checkout = result.checkout;
+    const pendingCounterPayment =
+      checkout?.paymentMethod === "EFECTIVO" && checkout?.order?.isPaid === false;
+
+    if (!result.ok || checkout?.status !== "COMPLETED" || !checkout.order ||
+      (checkout.order.isPaid !== true && !pendingCounterPayment)) {
+      return { printed: false, message: result.message || "El pedido todavía no está confirmado" };
+    }
+
     const { buildOrderTicketPrinterHtml } = require("./dist-main/totem-ticket.cjs");
-    const html = buildOrderTicketPrinterHtml(result.checkout.order, { variant: "local-order", hideEmptyClientContact: true });
+
+    const html = buildOrderTicketPrinterHtml(checkout.order, {
+      variant: "local-order",
+      hideEmptyClientContact: true,
+      pendingCounterPayment,
+    });
+
     return await printerManager.printHtml({ type: "ticket", html });
   } catch {
     return { printed: false, message: "El pedido está confirmado, pero no se pudo imprimir. Solicitá el ticket al local" };

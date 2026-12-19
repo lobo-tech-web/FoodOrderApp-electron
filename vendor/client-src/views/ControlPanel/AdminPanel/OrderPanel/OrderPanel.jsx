@@ -47,6 +47,10 @@ import { useOrderRealtime } from "@/hooks/useOrderRealtime.js";
 
 // ---- UTILS ----
 import { useOrderPanelData } from "@/hooks/useOrderPanelData.js";
+import {
+  filterOrdersByStatuses,
+  getOrderStatusesLabel,
+} from "@/utils/orderStatusFilters.js";
 import { getRidersByRestaurantServices } from "@/services/riders.js";
 import {
   createOrderPanelFilters,
@@ -79,6 +83,7 @@ export const OrderPanel = ({
   const { AlertComponent, showAlert } = useAlert();
 
   const [currentFilters, setFilters] = useState(createOrderPanelFilters);
+  const [statusFilter, setStatusFilter] = useState([]);
 
   const [navbarHeight, setNavbarHeight] = useState(0);
   const [navbarModals, setNavbarModals] = useState({
@@ -295,6 +300,7 @@ export const OrderPanel = ({
 
   useEffect(() => {
     setFilters(createOrderPanelFilters());
+    setStatusFilter([]);
     setSelectedOrderIds([]);
     setPage(0);
   }, [user?.id]);
@@ -437,13 +443,18 @@ export const OrderPanel = ({
     setInteractionBlocked("cancelPayment", false);
   }, [cancelingPaymentOrderId, setInteractionBlocked]);
 
-  const statusFilter = currentFilters.status;
   const orderTypeFilter = currentFilters.orderType;
 
-  const handleStatusChange = (status) => changeFilters({ status });
+  const handleStatusChange = (status) => {
+    setStatusFilter(status);
+    setSelectedOrderIds([]);
+    setPage(0);
+  };
   const handleOrderTypeChange = (orderType) => changeFilters({ orderType });
-  const handleClearTableFilters = () =>
-    changeFilters({ status: "TODOS", orderType: "TODOS" });
+  const handleClearTableFilters = () => {
+    setStatusFilter([]);
+    changeFilters({ orderType: "TODOS" });
+  };
 
   const ordersFilteredByType = useMemo(() => {
     if (orderTypeFilter === "TODOS") return allOrders;
@@ -451,11 +462,7 @@ export const OrderPanel = ({
   }, [allOrders, orderTypeFilter]);
 
   const filteredOrders = useMemo(() => {
-    if (statusFilter === "TODOS") return ordersFilteredByType;
-
-    return ordersFilteredByType.filter(
-      (order) => order.status === statusFilter,
-    );
+    return filterOrdersByStatuses(ordersFilteredByType, statusFilter);
   }, [ordersFilteredByType, statusFilter]);
 
   const statusCounts = useMemo(() => {
@@ -471,10 +478,7 @@ export const OrderPanel = ({
   }, [ordersFilteredByType]);
 
   const orderTypeCounts = useMemo(() => {
-    const baseOrders =
-      statusFilter === "TODOS"
-        ? allOrders
-        : allOrders.filter((order) => order.status === statusFilter);
+    const baseOrders = filterOrdersByStatuses(allOrders, statusFilter);
 
     const counts = { TODOS: baseOrders.length };
 
@@ -890,7 +894,7 @@ export const OrderPanel = ({
                   component="span"
                   sx={{ color: "primary.main", fontWeight: 800 }}
                 >
-                  {statusFilter}
+                  {getOrderStatusesLabel(statusFilter)}
                 </Box>
                 {" · "}
                 Entrega:{" "}

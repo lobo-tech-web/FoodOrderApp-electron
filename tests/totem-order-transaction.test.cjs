@@ -17,7 +17,7 @@ test("shared order creation permits the trusted totem transaction but retains no
     },
   };
   const Orders = {
-    sequelize: { transaction: async () => transaction, query: async () => {} },
+    sequelize: { transaction: async () => transaction, query: async () => [[{ nextNumber: 1 }]] },
     findOne: async () => null,
     create: async (data) => ({ ...data, id: 1, toJSON: () => data }),
   };
@@ -33,6 +33,10 @@ test("shared order creation permits the trusted totem transaction but retains no
       parseJSONField: (value, fallback) => value ?? fallback,
     },
     "../utils/userPoints.js": { getOrderClientUser: async () => null },
+    "../utils/orderReportSnapshotUtils.js": {
+      snapshotOrderReportCategories: async ({ cartItems }) => cartItems,
+    },
+    "../utils/orderDeliveryReference.js": require("../../FoodOrderApp-api/src/utils/orderDeliveryReference.js"),
     "../utils/orderUtils.js": {
       getAuthRestaurantId: (actor, id) =>
         actor?.role === "admin" ? actor.id : id,
@@ -85,6 +89,7 @@ test("shared order creation permits the trusted totem transaction but retains no
   assert.equal(order.orderSource, "TOTEM");
   assert.equal(order.isPaid, false);
   assert.equal(order.dailyOrderNumber, 1);
+  assert.equal(order.deliveryReference, "L-01");
   assert.equal(commits, 0);
   assert.equal(rollbacks, 0);
   assert.equal(permissions, 0);
@@ -98,4 +103,16 @@ test("shared order creation permits the trusted totem transaction but retains no
   );
   assert.equal(commits, 1);
   assert.equal(permissions, 1);
+  const counter = await create(
+    { ...input, paymentMethod: "EFECTIVO", status: "PENDIENTE A CONFIRMAR" },
+    { role: "totem", restaurantId: "shop" },
+    { transaction },
+  );
+  assert.equal(counter.isPaid, false);
+  assert.equal(counter.paymentMethod, "EFECTIVO");
+  assert.equal(counter.status, "PENDIENTE A CONFIRMAR");
+  await assert.rejects(
+    create({ ...input, paymentMethod: "EFECTIVO" }, { role: "admin", id: "shop" }),
+    (error) => error.status === 409 && /EFECTIVO/.test(error.message),
+  );
 });

@@ -87,11 +87,37 @@ test("real order notifications refresh idle panels and protect selections, input
   const refreshBounds = await indicator.getByText(/^Última actualización:/).boundingBox();
   assert.ok(Math.abs(connectionBounds.y + connectionBounds.height / 2 - refreshBounds.y - refreshBounds.height / 2) < 2);
   const beforeEvent = loads;
+  const pendingStatus = panel.getByRole("button", { name: /^Pendientes/ });
+  const preparingStatus = panel.getByRole("button", { name: /^En preparación/ });
+  await pendingStatus.click();
+  await preparingStatus.click();
+  const assertSelectedStatuses = async () => {
+    assert.equal(await pendingStatus.getAttribute("aria-pressed"), "true");
+    assert.equal(await preparingStatus.getAttribute("aria-pressed"), "true");
+  };
+  await Promise.all([
+    page.waitForResponse(response => response.url().includes(server.config.env.VITE_API_ORDERS_MAIN_ROUTER)),
+    panel.getByRole("button", { name: "Actualizar pedidos", exact: true }).click(),
+  ]);
+  await waitRefresh();
+  await assertSelectedStatuses();
   orders.push(makeOrder(2, "Pedido web"));
   hooks.get("afterCreate")(orders[1], {});
   await panel.getByText("PEDIDO WEB", { exact: true }).waitFor();
   await waitRefresh();
   assert.ok(loads > beforeEvent);
+  await assertSelectedStatuses();
+  for (const periodLabel of ["Este mes", "Hoy"]) {
+    await panel.getByRole("combobox", { name: "Período" }).click();
+    await Promise.all([
+      page.waitForResponse(response => response.url().includes(server.config.env.VITE_API_ORDERS_MAIN_ROUTER)),
+      page.getByRole("option", { name: periodLabel, exact: true }).click(),
+    ]);
+    await assertSelectedStatuses();
+  }
+  await panel.getByRole("button", { name: "Limpiar filtros", exact: true }).click();
+  assert.equal(await pendingStatus.getAttribute("aria-pressed"), "false");
+  assert.equal(await preparingStatus.getAttribute("aria-pressed"), "false");
 
   const selection = panel.locator('tbody input[type="checkbox"]').first();
   await selection.check();

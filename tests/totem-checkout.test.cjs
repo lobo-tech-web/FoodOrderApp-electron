@@ -159,7 +159,7 @@ const fixture = () => {
           id: orders.length + 1,
           dailyOrderNumber: orders.length + 1,
         });
-        balance.points += data.totalRewardPoints - data.totalRedeemPoints;
+        balance.points += (data.status === "FINALIZADO" ? data.totalRewardPoints : 0) - data.totalRedeemPoints;
         orders.push(order);
         return order;
       },
@@ -176,10 +176,7 @@ const fixture = () => {
   const load = (relative) => {
     if (mocks[relative]) return mocks[relative];
     if (cache.has(relative)) return cache.get(relative);
-    const staged = path.join(__dirname, "../.totem-backend-stage", relative);
-    const filename = fs.existsSync(staged)
-      ? staged
-      : path.join(apiRoot, relative);
+    const filename = path.join(apiRoot, relative);
     const module = { exports: {} };
     vm.runInNewContext(
       fs.readFileSync(filename, "utf8"),
@@ -519,4 +516,73 @@ test("webhook HMAC requires the configured shop secret and signed provider ID", 
     () => module.exports.verifyPointWebhook(req, "shop", id),
     /autorizada/,
   );
+});
+
+
+test("cash counter checkout creates an unpaid order without Point and recovers the same order", async () => {
+  const f = fixture();
+  f.device.pointTerminalId = "";
+  f.catalog.restaurant.paymentMethods = [];
+  const input = { ...f.input, paymentMethod: "EFECTIVO" };
+  const result = await f.controller.createTotemCheckoutController(f.device, input);
+  assert.equal(result.status, "COMPLETED");
+  assert.equal(result.paymentMethod, "EFECTIVO");
+  assert.equal(result.order.isPaid, false);
+  assert.equal(result.order.paymentMethod, "EFECTIVO");
+  assert.equal(result.order.status, "PENDIENTE A CONFIRMAR");
+  assert.equal(result.order.orderSource, "TOTEM");
+  assert.equal(f.createCalls(), 0);
+  assert.equal(f.payments.length, 0);
+  const retry = await f.controller.createTotemCheckoutController(f.device, input);
+  assert.equal(retry.order.id, result.order.id);
+  assert.equal(f.orders.length, 1);
+  const recovered = await f.controller.getActiveTotemCheckoutController(f.device);
+  assert.equal(recovered.order.id, result.order.id);
+  await f.controller.finishTotemCheckoutController(f.device, result.id);
+  assert.equal(await f.controller.getActiveTotemCheckoutController(f.device), null);
+});
+
+test("the same request cannot switch between Point and cash and cannot bypass a pending charge", async () => {
+  const f = fixture();
+  await f.controller.createTotemCheckoutController(f.device, f.input);
+  await assert.rejects(
+    f.controller.createTotemCheckoutController(f.device, { ...f.input, paymentMethod: "EFECTIVO" }),
+    /otro carrito/,
+  );
+  await assert.rejects(
+    f.controller.createTotemCheckoutController(f.device, { ...f.input, clientRequestId: uuid(), paymentMethod: "EFECTIVO" }),
+    /pendiente/,
+  );
+  assert.equal(f.orders.length, 0);
+  assert.equal(f.createCalls(), 1);
+});
+
+test("counter redemption consumes points once and waits to award points until fulfillment", async () => {
+  const f = fixture();
+  f.catalog.products[0].redeemPoints = 100;
+  const input = { ...f.input, paymentMethod: "EFECTIVO", cuit: f.customer.cuit };
+  const result = await f.controller.createTotemCheckoutController(f.device, input);
+  assert.equal(result.order.isPaid, false);
+  assert.equal(f.balance.points, 100);
+  assert.equal(f.checkouts[0].reservedRedeemPoints, 0);
+  await f.controller.createTotemCheckoutController(f.device, input);
+  assert.equal(f.balance.points, 100);
+  assert.equal(f.orders.length, 1);
+});
+
+test("Point checks stay enforced while free redemption does not require a terminal", async () => {
+  const f = fixture();
+  f.device.pointTerminalId = "";
+  await assert.rejects(f.controller.createTotemCheckoutController(f.device, f.input), /terminal Point/);
+  f.catalog.restaurant.paymentMethods = [];
+  await assert.rejects(f.controller.createTotemCheckoutController(f.device, f.input), /habilitar Mercado Pago/);
+  await assert.rejects(
+    f.controller.createTotemCheckoutController(f.device, { ...f.input, paymentMethod: "TARJETA" }),
+    /modalidad/,
+  );
+  f.catalog.products[0].displayPrice = 0;
+  f.catalog.restaurant.paymentMethods = ["MERCADO PAGO"];
+  const result = await f.controller.createTotemCheckoutController(f.device, { ...f.input, expectedTotal: 0 });
+  assert.equal(result.order.isPaid, true);
+  assert.equal(f.createCalls(), 0);
 });

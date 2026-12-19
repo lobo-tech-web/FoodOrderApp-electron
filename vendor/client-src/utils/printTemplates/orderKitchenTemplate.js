@@ -1,7 +1,10 @@
+// ---- Utils ----
 import {
   formatCustomOptionForKitchenPrint,
   getSortedCustomOptionsForPrint,
 } from '@/utils/printCustomOptions.js';
+import { getOrderDisplayNumber, hasProvisionalOrderNumber } from '@/utils/orderReference.js';
+// ---------------
 
 const escapeHtml = (value) =>
   String(value ?? '')
@@ -34,14 +37,7 @@ const getOrderDateParts = (order = {}) => {
   };
 };
 
-const getOrderNumber = (order = {}, options = {}) =>
-  order.dailyOrderNumber ||
-  options.orderIndex ||
-  order.orderIndex ||
-  order.orderNumber ||
-  order.number ||
-  order.id ||
-  '';
+const getOrderNumber = getOrderDisplayNumber;
 
 const flattenCartItemsByQuantity = (cartItems = []) => {
   if (!Array.isArray(cartItems)) return [];
@@ -286,6 +282,7 @@ export const buildOrderKitchenHtml = (order = {}, options = {}) => {
         <header class="header">
           ${paidLabelHtml}
           <h1 class="order-number">PEDIDO #${escapeHtml(orderNumber)}</h1>
+          ${hasProvisionalOrderNumber(order) ? '<div>Nº PROVISORIO · SIN CONEXIÓN</div>' : ''}
           <div class="date-time">${escapeHtml(date)} - ${escapeHtml(time)}</div>
           <div class="${escapeHtml(orderTypeClass)}">${escapeHtml(orderType)}</div>
         </header>

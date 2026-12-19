@@ -25,6 +25,10 @@ import {
 // ---- UTILS ----
 import { formatCurrency } from "@/utils/orderCalculations.js";
 import { getStatusOption } from "@/utils/components/StatusUtils.jsx";
+import {
+  getOrderDisplayNumber,
+  hasProvisionalOrderNumber,
+} from "@/utils/orderReference.js";
 // ---------------
 
 // ---- STYLES ----
@@ -85,12 +89,10 @@ export const OrderInfo = ({
     (selectedOrder) => selectedOrder.id === order.id,
   );
 
-  const displayID =
-    order.dailyOrderNumber ||
-    order.orderIndex ||
-    order.orderNumber ||
-    order.number ||
-    totalInList - globalIndex;
+  const displayID = getOrderDisplayNumber(order, {
+    fallback: totalInList - globalIndex,
+  });
+
   const localDisplayID =
     order.clientOfflineOrderNumber &&
     order.dailyOrderNumber &&
@@ -199,6 +201,18 @@ export const OrderInfo = ({
           >
             {displayID}
           </Typography>
+
+          {order.deliveryReference && order.dailyOrderNumber && (
+            <Typography variant="caption" color="text.secondary">
+              Diario #{order.dailyOrderNumber}
+            </Typography>
+          )}
+
+          {hasProvisionalOrderNumber(order) && (
+            <Typography variant="caption" color="warning.main">
+              Nº provisorio · sin sincronizar
+            </Typography>
+          )}
 
           {localDisplayID && (
             <Typography

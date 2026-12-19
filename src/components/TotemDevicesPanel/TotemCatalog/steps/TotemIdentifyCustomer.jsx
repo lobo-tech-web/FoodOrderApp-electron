@@ -343,7 +343,7 @@ export const TotemIdentifyCustomer = ({
             variant="body2"
             sx={{ fontFamily: "fontFamily.secondary", color: "text.primary" }}
           >
-            Exclusivo pago electrónico
+            Pagá en el tótem o en mostrador
           </Typography>
         </Stack>
       </Stack>

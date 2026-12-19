@@ -114,8 +114,33 @@ test("staff receives live orders and protects creation, selection, payment and b
   await panel.getByText("INICIAL STAFF", {exact:true}).waitFor();
   await indicator.getByText("Los pedidos se actualizan automáticamente", {exact:true}).waitFor();
   assert.equal(await indicator.getByRole("button").count(), 0);
+  const pendingStatus = panel.getByRole("button", { name: /^Pendientes/ });
+  const preparingStatus = panel.getByRole("button", { name: /^En preparación/ });
+  await pendingStatus.click();
+  await preparingStatus.click();
+  const assertSelectedStatuses = async () => {
+    assert.equal(await pendingStatus.getAttribute("aria-pressed"), "true");
+    assert.equal(await preparingStatus.getAttribute("aria-pressed"), "true");
+  };
+  await Promise.all([
+    page.waitForResponse(response => response.url().includes(server.config.env.VITE_API_ORDERS_MAIN_ROUTER)),
+    panel.getByRole("button", { name: "Actualizar", exact: true }).click(),
+  ]);
+  await assertSelectedStatuses();
   addOrder(2, "Web staff");
   await panel.getByText("WEB STAFF", {exact:true}).waitFor();
+  await assertSelectedStatuses();
+  for (const periodLabel of ["Este mes", "Hoy"]) {
+    await panel.getByRole("combobox", { name: "Período" }).click();
+    await Promise.all([
+      page.waitForResponse(response => response.url().includes(server.config.env.VITE_API_ORDERS_MAIN_ROUTER)),
+      page.getByRole("option", { name: periodLabel, exact: true }).click(),
+    ]);
+    await assertSelectedStatuses();
+  }
+  await panel.getByRole("button", { name: "Limpiar filtros", exact: true }).click();
+  assert.equal(await pendingStatus.getAttribute("aria-pressed"), "false");
+  assert.equal(await preparingStatus.getAttribute("aria-pressed"), "false");
 
   const selected = panel.locator('tbody input[type="checkbox"]').first();
   await selected.check();

@@ -19,7 +19,7 @@ test('Staff muestra encabezado, resumen de estados y filtra entregas con iconos'
     import { StaffOrderPanel } from '/vendor/client-src/views/ControlPanel/StaffPanel/StaffOrderPanel/StaffOrderPanel.jsx';
     import { OrderTableFilters } from '/vendor/client-src/views/ControlPanel/AdminPanel/OrderPanel/OrderTableFilters/OrderTableFilters.jsx';
     function App() {
-      const [status, setStatus] = useState('TODOS');
+      const [status, setStatus] = useState([]);
       const [type, setType] = useState('TODOS');
       const { lobotechTheme } = useLobotechThemeContext();
       const user = JSON.parse(localStorage.getItem('user'));
@@ -27,7 +27,7 @@ test('Staff muestra encabezado, resumen de estados y filtra entregas con iconos'
         {location.pathname.includes('admin')
           ? <OrderTableFilters statusFilter={status} orderTypeFilter={type} statusCounts={{}} orderTypeCounts={{}}
               totalFilteredOrders={0} onStatusChange={setStatus} onOrderTypeChange={setType}
-              onClearFilters={() => {setStatus('TODOS');setType('TODOS');}} />
+              onClearFilters={() => {setStatus([]);setType('TODOS');}} />
           : <StaffOrderPanel user={user} cashRegisterId="cash"
               cashSession={{id:'session',cashRegisterId:'cash',status:'OPEN'}} showAlert={() => {}} />}
       </ThemeProvider>;
@@ -57,7 +57,7 @@ test('Staff muestra encabezado, resumen de estados y filtra entregas con iconos'
   page.on('pageerror', error => errors.push(error.message));
   const user = { id: 'staff', restaurantId: 'restaurant', role: 'staff', permissions: { orders: { read: true, updateStatus: true } } };
   const orders = [
-    ['DELIVERY', 'PENDIENTE A CONFIRMAR'], ['DELIVERY', 'FINALIZADO'], ['RETIRO EN LOCAL', 'EN PREPARACIÓN'],
+    ['DELIVERY', 'PENDIENTE A CONFIRMAR'], ['DELIVERY', 'EN ENVIO'], ['RETIRO EN LOCAL', 'EN PREPARACIÓN'],
     ['ESPERA EN LOCAL', 'EN PREPARACIÓN'], ['CONSUMIR EN LOCAL', 'CANCELADO'], ['RETIRO EN LOCAL', 'EN PREPARACIÓN'],
   ].map(([orderType, status], index) => ({ id: String(index + 1), dailyOrderNumber: index + 1, restaurantId: 'restaurant',
     clientName: `Cliente ${index + 1}`, orderType, status, totalAmount: 1000, paymentMethod: 'EFECTIVO', cartItems: [], isPaid: false,
@@ -84,7 +84,7 @@ test('Staff muestra encabezado, resumen de estados y filtra entregas con iconos'
   const clear = panel.getByRole('button', { name: 'Limpiar filtros' });
   const checkFilterRow = async (scope) => {
     const reset = await scope.getByRole('button', { name: 'Limpiar filtros' }).boundingBox();
-    const tabs = await scope.getByRole('tablist').boundingBox();
+    const tabs = await scope.getByRole('group', { name: 'Estados de pedidos' }).boundingBox();
     const delivery = await scope.getByRole('combobox', { name: 'Tipo de entrega' }).boundingBox();
     assert.ok(reset.y + reset.height <= tabs.y);
     assert.ok(delivery.y + delivery.height <= tabs.y);
@@ -99,10 +99,22 @@ test('Staff muestra encabezado, resumen de estados y filtra entregas con iconos'
   await panel.getByText('Mostrando 2 pedidos', { exact: true }).waitFor();
   assert.equal(await select.locator('[data-testid="DeliveryDiningIcon"]').count(), 1);
   assert.equal(await panel.locator('tbody tr').count(), 2);
-  await panel.getByRole('tab', { name: /^Pendientes/ }).click();
+  await panel.getByRole('button', { name: /^Pendientes/ }).click();
   await panel.getByText('Mostrando 1 pedido', { exact: true }).waitFor();
   await panel.getByText('CLIENTE 1', { exact: true }).waitFor();
   assert.equal(await panel.getByText('CLIENTE 2', { exact: true }).count(), 0);
+  const pendingStatus = panel.getByRole('button', { name: /^Pendientes/ });
+  const shippingStatus = panel.getByRole('button', { name: /^En envío/ });
+  await shippingStatus.click();
+  await panel.getByText('Mostrando 2 pedidos', { exact: true }).waitFor();
+  assert.equal(await pendingStatus.getAttribute('aria-pressed'), 'true');
+  assert.equal(await shippingStatus.getAttribute('aria-pressed'), 'true');
+  await pendingStatus.click();
+  await panel.getByText('Mostrando 1 pedido', { exact: true }).waitFor();
+  await panel.getByText('CLIENTE 2', { exact: true }).waitFor();
+  await shippingStatus.click();
+  await panel.getByText('Mostrando 2 pedidos', { exact: true }).waitFor();
+  assert.equal(await panel.getByRole('button', { name: /^Todos/ }).getAttribute('aria-pressed'), 'true');
   await panel.getByRole('button', { name: 'Limpiar filtros' }).click();
   await panel.getByText('Mostrando 6 pedidos', { exact: true }).waitFor();
   await panel.locator('tbody input[type="checkbox"]').first().check();
@@ -112,7 +124,7 @@ test('Staff muestra encabezado, resumen de estados y filtra entregas con iconos'
   await panel.getByText('Mostrando 2 pedidos', { exact: true }).waitFor();
   assert.equal(await panel.getByRole('button', { name: 'Modificar seleccionados' }).isDisabled(), true);
   assert.equal(await panel.locator('tbody input[type="checkbox"]:checked').count(), 0);
-  await panel.getByRole('tab', { name: /^Cancelados/ }).click();
+  await panel.getByRole('button', { name: /^Cancelados/ }).click();
   await panel.getByText('Mostrando 0 pedidos', { exact: true }).waitFor();
   await panel.getByText('NO HAY PEDIDOS CON LOS FILTROS SELECCIONADOS', { exact: true }).waitFor();
   await panel.getByRole('button', { name: 'Limpiar filtros' }).click();
@@ -140,6 +152,10 @@ test('Staff muestra encabezado, resumen de estados y filtra entregas con iconos'
   await checkFilterRow(page);
   await page.getByRole('combobox', { name: 'Tipo de entrega' }).click();
   await page.getByRole('option', { name: /^Delivery/ }).click();
+  await page.getByRole('button', { name: /^Pendientes/ }).click();
+  await page.getByRole('button', { name: /^En envío/ }).click();
+  assert.equal(await page.getByRole('button', { name: /^Pendientes/ }).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByRole('button', { name: /^En envío/ }).getAttribute('aria-pressed'), 'true');
   await page.getByRole('button', { name: 'Limpiar filtros' }).click();
   assert.ok((await page.getByRole('combobox', { name: 'Tipo de entrega' }).textContent()).includes('Todas las entregas'));
   assert.deepEqual(errors, []);

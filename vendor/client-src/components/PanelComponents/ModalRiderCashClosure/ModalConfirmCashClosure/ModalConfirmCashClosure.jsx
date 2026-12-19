@@ -82,7 +82,8 @@ export const ModalConfirmCashClosure = ({
                   textTransform: "uppercase",
                 }}
               >
-                PEDIDO #{order.dailyOrderNumber ?? order.id}
+                PEDIDO #
+                {order.deliveryReference || order.dailyOrderNumber || order.id}
                 {" · "}
                 {order.clientName}
                 {" · "}

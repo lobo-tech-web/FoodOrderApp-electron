@@ -90,6 +90,7 @@ test(
           getCatalog: async () => ({
             ok: true,
             catalog: {
+              paymentAvailability: { point: true },
               restaurant: {
                 businessName: "Local de prueba",
                 businessLogoUrl: width >= 900
@@ -143,7 +144,7 @@ test(
         };
         window.__approve = () => {
           checkout.status = "COMPLETED";
-          checkout.order = { isPaid: true, dailyOrderNumber: 53 };
+          checkout.order = { isPaid: true, dailyOrderNumber: 53, deliveryReference: "L-02" };
         };
       }, viewport.width);
       await page.goto(url);
@@ -188,7 +189,7 @@ test(
       assert.notEqual(await dineIn.locator(":scope > div").first().locator("div").evaluate((element) => getComputedStyle(element).backgroundImage), "none");
       await page.getByRole("button", { name: "Seleccionar idioma" }).click();
       await page.getByRole("menuitem", { name: "English", exact: true }).click();
-      await page.getByText("Electronic payments only", { exact: true }).waitFor();
+      await page.getByText("Pay at the kiosk or counter", { exact: true }).waitFor();
       assert.equal(await page.locator('[aria-labelledby="totem-order-type-title"]').getAttribute("lang"), "en");
       await checkOrderTypeLayout();
       const largeText = page.getByRole("button", { name: "Large text", exact: true });
@@ -339,7 +340,7 @@ test(
       await documentInput.fill("11111111");
       await page.getByRole("button", { name: "Buscar", exact: true }).click();
       await page.getByText(/No encontramos una cuenta con ese documento/).waitFor();
-      assert.equal(await page.getByRole("heading", { name: "CONFIRMÁ TU PEDIDO" }).count(), 0);
+      assert.equal(await page.getByRole("heading", { name: "INDICANOS COMO VAS A PAGAR TU PEDIDO" }).count(), 0);
       await documentInput.fill("22222222");
       await page.getByRole("button", { name: "Buscar", exact: true }).click();
       await page.getByText("No se pudo buscar la cuenta", { exact: true }).waitFor();
@@ -361,11 +362,11 @@ test(
       await page.getByRole("button", { name: "Volver a las opciones", exact: true }).click();
       await page.evaluate(() => window.__releaseLookup());
       await identifySection.waitFor();
-      assert.equal(await page.getByRole("heading", { name: "CONFIRMÁ TU PEDIDO" }).count(), 0);
+      assert.equal(await page.getByRole("heading", { name: "INDICANOS COMO VAS A PAGAR TU PEDIDO" }).count(), 0);
       await page.getByRole("button", { name: "¡Identificate y sumá puntos!", exact: true }).click();
       await searchButton.click();
       await page.evaluate(() => window.__releaseLookup());
-      const customerSection = page.getByRole("region", { name: "CONFIRMÁ TU PEDIDO" });
+      const customerSection = page.getByRole("region", { name: "INDICANOS COMO VAS A PAGAR TU PEDIDO" });
       await customerSection.waitFor();
       const customerBounds = await customerSection.boundingBox();
       const customerContent = await customerSection.locator(":scope > div").boundingBox();
@@ -390,12 +391,9 @@ test(
       await page.getByRole("button", { name: "Confirmar mi pedido" }).click();
       await page.getByRole("button", { name: "Continuar sin identificarme", exact: true }).click();
       assert.equal(await documentInput.count(), 0);
-      assert.equal(await page.getByRole("textbox", { name: "Tu nombre", exact: true }).inputValue(), "");
+      assert.equal(await page.getByRole("textbox", { name: "Tu nombre", exact: true }).count(), 0);
       await page
-        .getByRole("textbox", { name: "Tu nombre", exact: true })
-        .fill("Cliente invitado");
-      await page
-        .getByRole("button", { name: "Proceder a Pagar" })
+        .getByRole("button", { name: "Pagar con Point de Mercado Pago" })
         .click();
       await page.getByText("Estamos verificando tu pago").waitFor();
       assert.equal(await orderTypeButton.isDisabled(), true);
@@ -414,11 +412,11 @@ test(
       );
       assert.equal(await page.evaluate(() => "userNumber" in window.__payload), false);
       assert.equal(await page.evaluate(() => window.__payload.orderType), "ESPERA EN LOCAL");
-      assert.equal(await page.evaluate(() => window.__payload.clientName), "Cliente invitado");
+      assert.equal(await page.evaluate(() => window.__payload.clientName), "CREADO DESDE EL TOTEM");
       assert.equal(await page.evaluate(() => window.__payload.cuit), "");
       await page.evaluate(() => window.__approve());
       await page.getByRole("button", { name: "Verificar estado" }).click();
-      await page.getByText("Pedido #53", { exact: true }).waitFor();
+      await page.getByText("PEDIDO #L-02", { exact: true }).waitFor();
       await page.getByText(/No pudimos imprimir el ticket/).waitFor();
       assert.equal(await page.evaluate(() => window.__prints), 1);
       await page.screenshot({

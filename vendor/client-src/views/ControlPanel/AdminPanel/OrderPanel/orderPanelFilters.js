@@ -8,7 +8,7 @@ export const createOrderPanelFilters = (period = "day") => {
   return {
     period,
     date: `${year}-${month}-${day}`, mode: "date", searchInput: "", searchTerm: "",
-    status: "TODOS", orderType: "TODOS",
+    orderType: "TODOS",
   };
 };
 
@@ -29,5 +29,7 @@ export const getOrderPanelTitle = (filters) => {
   }
 
   const [year, month, day] = filters.date.split("-");
-  return filters.period === "month" ? `PEDIDOS DE ${month}/${year}` : `PEDIDOS DEL ${day}/${month}/${year}`;
+  return filters.period === "month"
+    ? `PEDIDOS DE ${month}/${year}`
+    : `PEDIDOS DEL ${day}/${month}/${year}`;
 };

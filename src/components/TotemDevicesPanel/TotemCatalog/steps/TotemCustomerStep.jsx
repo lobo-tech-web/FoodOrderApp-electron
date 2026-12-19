@@ -3,13 +3,14 @@ import {
   Alert,
   Box,
   Button,
+  ButtonBase,
   Stack,
   Paper,
   TextField,
   Typography,
 } from "@mui/material";
 // Icons
-import { ArrowBack, Payment } from "@mui/icons-material";
+import { ArrowBack, Payment, Payments } from "@mui/icons-material";
 // ---------------------
 
 // ---- Utils ----
@@ -18,11 +19,10 @@ import { cartTotals, money } from "../totemCart.js";
 
 export const TotemCustomerStep = ({
   cart,
-  form,
-  setForm,
   customer,
   onBack,
   onPay,
+  pointAvailable = false,
   busy,
   error,
 }) => {
@@ -30,7 +30,33 @@ export const TotemCustomerStep = ({
 
   const pointsValid =
     !totals.points || (customer && customer.points >= totals.points);
-  const name = customer ? customer.name : form.name;
+  const nameValid = !customer || Boolean(customer.name?.trim());
+
+  const choices = [
+    {
+      title:
+        totals.amount > 0
+          ? "Pagar con Point de Mercado Pago"
+          : "Confirmar canje",
+      icon: <Payment />,
+      onClick: () => onPay("MERCADO PAGO"),
+      disabled:
+        busy ||
+        !nameValid ||
+        !pointsValid ||
+        (totals.amount > 0 && !pointAvailable),
+    },
+    ...(totals.amount > 0
+      ? [
+          {
+            title: "Pagar con efectivo en mostrador",
+            icon: <Payments />,
+            onClick: () => onPay("EFECTIVO"),
+            disabled: busy || !nameValid || !pointsValid,
+          },
+        ]
+      : []),
+  ];
 
   return (
     <Box
@@ -57,6 +83,20 @@ export const TotemCustomerStep = ({
             p: { xs: 2.5, sm: 4 },
           }}
         >
+          <Box
+            aria-hidden="true"
+            sx={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 60,
+              bgcolor: "background.default",
+              clipPath: "polygon(0 100%, 100% 15%, 100% 100%)",
+              pointerEvents: "none",
+            }}
+          />
+
           <Stack spacing={3} sx={{ width: "100%", maxWidth: 720, m: "auto" }}>
             <Typography
               id="totem-customer-step-title"
@@ -68,8 +108,95 @@ export const TotemCustomerStep = ({
                 textAlign: "center",
               }}
             >
-              CONFIRMÁ TU PEDIDO
+              INDICANOS COMO VAS A PAGAR TU PEDIDO
             </Typography>
+
+            {error && <Alert severity="warning">{error}</Alert>}
+
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  sm: `repeat(${choices.length}, minmax(0, 1fr))`,
+                },
+              }}
+            >
+              {choices.map(({ title, icon, onClick, disabled }, index) => (
+                <Box
+                  key={title}
+                  sx={{
+                    p: { xs: 1, sm: 2 },
+                    borderLeft: { sm: index ? "1px solid" : "none" },
+                    borderTop: {
+                      xs: index ? "1px solid" : "none",
+                      sm: "none",
+                    },
+                    borderColor: "divider",
+                  }}
+                >
+                  <ButtonBase
+                    onClick={onClick}
+                    disabled={disabled}
+                    sx={{
+                      width: "100%",
+                      minHeight: { xs: 100, sm: 200 },
+                      p: 1.5,
+                      borderRadius: 2,
+                      display: "flex",
+                      flexDirection: { xs: "row", sm: "column" },
+                      gap: 2,
+                      "&.Mui-disabled": { opacity: 0.5 },
+                      "&.Mui-focusVisible": {
+                        outline: "3px solid",
+                        outlineColor: "primary.main",
+                      },
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        display: "grid",
+                        placeItems: "center",
+                        flexShrink: 0,
+                        width: { xs: 64, sm: 100 },
+                        height: { xs: 64, sm: 100 },
+                        borderRadius: "50%",
+                        bgcolor: "primary.main",
+                        color: "primary.contrastText",
+                        "& .MuiSvgIcon-root": {
+                          fontSize: { xs: 32, sm: 48 },
+                        },
+                      }}
+                    >
+                      {icon}
+                    </Box>
+
+                    <Typography
+                      sx={{
+                        fontFamily: "fontFamily.secondary",
+                        fontSize: { xs: "1.1rem", sm: "1.3rem" },
+                        maxWidth: 240,
+                        textAlign: "center",
+                      }}
+                    >
+                      {title}
+                    </Typography>
+                  </ButtonBase>
+                </Box>
+              ))}
+            </Box>
+
+            {totals.amount > 0 && !pointAvailable && (
+              <Alert severity="info">
+                El pago con Point no está disponible. Podés pagar en mostrador.
+              </Alert>
+            )}
+
+            {busy && (
+              <Typography role="status" textAlign="center">
+                Verificando compra...
+              </Typography>
+            )}
 
             {customer && (
               <Alert severity="success">
@@ -77,31 +204,23 @@ export const TotemCustomerStep = ({
               </Alert>
             )}
 
-            <TextField
-              fullWidth
-              label="Tu nombre"
-              value={name}
-              inputProps={{ maxLength: 110 }}
-              InputProps={{ readOnly: Boolean(customer) }}
-              disabled={busy}
-              onChange={
-                customer
-                  ? undefined
-                  : (event) =>
-                      setForm((current) => ({
-                        ...current,
-                        name: event.target.value,
-                      }))
-              }
-            />
-
             {customer && (
-              <TextField
-                fullWidth
-                label="DNI / CUIT / CUIL"
-                value={customer.cuit}
-                InputProps={{ readOnly: true }}
-              />
+              <Stack spacing={3}>
+                <TextField
+                  fullWidth
+                  label="Tu nombre"
+                  value={customer.name}
+                  InputProps={{ readOnly: true }}
+                  disabled={busy}
+                />
+
+                <TextField
+                  fullWidth
+                  label="DNI / CUIT / CUIL"
+                  value={customer.cuit}
+                  InputProps={{ readOnly: true }}
+                />
+              </Stack>
             )}
 
             {totals.points > 0 && (
@@ -112,42 +231,34 @@ export const TotemCustomerStep = ({
               </Alert>
             )}
 
-            <Stack direction="row" justifyContent="space-between">
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              spacing={1}
+              alignItems={{ xs: "center", sm: "baseline" }}
+              justifyContent="space-between"
+            >
               <Typography
-                variant="h6"
-                sx={{ fontFamily: "fontFamily.secondary" }}
+                variant="h4"
+                sx={{
+                  fontFamily: "fontFamily.secondary",
+                  color: "primary.main",
+                }}
               >
                 Total a pagar
               </Typography>
 
               <Typography
-                variant="h6"
-                sx={{ fontFamily: "fontFamily.primary" }}
+                variant="h4"
+                sx={{ fontFamily: "fontFamily.primary", color: "primary.main" }}
               >
                 {money(totals.amount / 100)}
               </Typography>
             </Stack>
 
-            {error && <Alert severity="warning">{error}</Alert>}
-
             <Button
-              size="large"
-              variant="contained"
-              endIcon={<Payment />}
-              disabled={busy || !name?.trim() || !pointsValid}
-              onClick={onPay}
-              sx={{ minHeight: 60 }}
-            >
-              {busy
-                ? "Verificando compra..."
-                : totals.amount
-                  ? "Proceder a Pagar"
-                  : "Confirmar canje"}
-            </Button>
-
-            <Button
-              variant="outlined"
               startIcon={<ArrowBack />}
+              variant="contained"
+              color="primary"
               disabled={busy}
               onClick={onBack}
               sx={{ minHeight: 48 }}

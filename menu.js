@@ -27,6 +27,11 @@ const setMainMenu = (
           accelerator: 'CmdOrCtrl+Shift+L',
           click: () => mainWindow.webContents.send('navigate', '/local-orders'),
         },
+        // {
+        //   label: 'Pantalla pedidos',
+        //   accelerator: 'CmdOrCtrl+Shift+D',
+        //   click: () => mainWindow.webContents.send('navigate', '/order-status-display'),
+        // },
         {
           label: 'Panel de control',
           accelerator: 'CmdOrCtrl+Shift+A',
