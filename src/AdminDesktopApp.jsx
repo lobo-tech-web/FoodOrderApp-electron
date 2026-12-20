@@ -487,7 +487,22 @@ export const AdminDesktopApp = () => {
       status: "installing",
       message: "Instalando actualizacion. La aplicacion se reiniciara...",
     }));
-    await window.electronAPI?.installUpdate?.();
+    try {
+      const result = await window.electronAPI?.installUpdate?.();
+      if (!result?.installing) {
+        setUpdateState(null);
+        setUpdateMessage({
+          status: "error",
+          message: "La actualizacion no esta lista para instalar. Usa Aplicacion > Buscar actualizaciones para comprobarla nuevamente.",
+        });
+      }
+    } catch {
+      setUpdateState(null);
+      setUpdateMessage({
+        status: "error",
+        message: "No se pudo solicitar la instalacion. Podes volver a intentarlo desde Aplicacion > Buscar actualizaciones.",
+      });
+    }
   };
 
   const handleDismissUpdate = () => {

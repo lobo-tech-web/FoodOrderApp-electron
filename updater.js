@@ -14,9 +14,17 @@ const UPDATE_FEED = {
 let initialized = false;
 let checkingForUpdates = false;
 let activeCheckMode = 'background';
+let pendingUpdate = null;
+let installing = false;
+let manualCheckRequested = false;
+let errorReported = false;
+let updateWindow = null;
+let notifiedVersion = null;
 
 autoUpdater.autoDownload = true;
-autoUpdater.autoInstallOnAppQuit = true;
+// Instalar únicamente mediante una confirmación explícita en la interfaz.
+autoUpdater.autoInstallOnAppQuit = false;
+autoUpdater.allowDowngrade = false;
 
 const writeUpdateLog = (message, error) => {
   try {
@@ -45,8 +53,45 @@ const showMessage = (mainWindow, options) => {
 };
 
 const sendUpdateStatus = (mainWindow, payload) => {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
   mainWindow.webContents.send('update-status', payload);
+  return true;
+};
+
+const notificationStatePath = () => path.join(app.getPath('userData'), 'update-notifications.json');
+const notifyReady = (mainWindow, { manual = false } = {}) => {
+  if (!pendingUpdate || installing) return;
+  const version = pendingUpdate.version;
+  if (!manual && notifiedVersion === version) return;
+  const sent = sendUpdateStatus(mainWindow, {
+    status: 'ready', mode: manual ? 'manual' : activeCheckMode, version,
+    message: `LobotechApp ${version} esta listo para instalar.`,
+    detail: 'Puedes actualizar ahora o seguir trabajando. Para instalar mas tarde, usa Aplicacion > Buscar actualizaciones.',
+  });
+  if (!sent) return;
+  notifiedVersion = version;
+  try {
+    fs.writeFileSync(notificationStatePath(), JSON.stringify({ notifiedVersion: version }), 'utf8');
+  } catch (error) {
+    writeUpdateLog('could not save update notification state.', error);
+  }
+};
+
+const reportUpdateError = (error) => {
+  writeUpdateLog('updater error.', error);
+  const wasInstalling = installing;
+  installing = false;
+  if (errorReported) return;
+  errorReported = true;
+  if (wasInstalling || manualCheckRequested) {
+    sendUpdateStatus(updateWindow, {
+      status: 'error', mode: wasInstalling ? 'manual' : activeCheckMode,
+      message: wasInstalling
+        ? 'No se pudo iniciar la instalacion. Puedes volver a intentarlo desde Aplicacion > Buscar actualizaciones.'
+        : 'No se pudo completar la busqueda o descarga de actualizaciones.',
+      detail: error.message,
+    });
+  }
 };
 
 const checkForUpdates = async (
@@ -65,140 +110,110 @@ const checkForUpdates = async (
     return null;
   }
 
+  if (installing) return null;
+  if (pendingUpdate) {
+    // El instalador ya está descargado: no volver a consultar ni descargar.
+    if (manual) notifyReady(mainWindow, { manual: true });
+    return null;
+  }
   if (checkingForUpdates) {
     if (manual) {
+      manualCheckRequested = true;
       sendUpdateStatus(mainWindow, {
-        status: 'checking',
-        mode,
-        message: 'Ya hay una busqueda de actualizaciones en curso.',
+        status: 'downloading', mode: 'manual',
+        message: 'Ya hay una busqueda o descarga de actualizaciones en curso.',
       });
     }
     return null;
   }
 
   activeCheckMode = mode;
+  manualCheckRequested = manual;
+  errorReported = false;
   checkingForUpdates = true;
-  writeUpdateLog(`checking for updates. mode=${mode}`);
-
-  if (mode === 'startup' || manual) {
-    sendUpdateStatus(mainWindow, {
-      status: 'checking',
-      mode,
-      message: 'Buscando actualizaciones...',
-    });
+  writeUpdateLog(`checking for updates. mode=${mode} currentVersion=${app.getVersion()}`);
+  if (manual) {
+    sendUpdateStatus(mainWindow, { status: 'checking', mode, message: 'Buscando actualizaciones...' });
   }
-
   try {
     const result = await autoUpdater.checkForUpdates();
+    // La consulta finaliza antes de la descarga. Mantener el bloqueo hasta completarla.
+    await result?.downloadPromise;
     return result;
   } catch (error) {
-    writeUpdateLog('check for updates failed.', error);
-    if (manual) {
-      sendUpdateStatus(mainWindow, {
-        status: 'error',
-        mode,
-        message: 'No se pudo buscar actualizaciones.',
-        detail: error.message,
-      });
-    }
+    reportUpdateError(error);
     return null;
   } finally {
     checkingForUpdates = false;
+    manualCheckRequested = false;
+    activeCheckMode = 'background';
   }
 };
 
 const installDownloadedUpdate = () => {
   writeUpdateLog('install update requested from renderer.');
   if (!app.isPackaged) return { installing: false, reason: 'not-packaged' };
-
-  setTimeout(() => autoUpdater.quitAndInstall(false, true), 250);
+  if (installing) return { installing: true };
+  if (!pendingUpdate) return { installing: false, reason: 'not-ready' };
+  installing = true;
+  errorReported = false;
+  setTimeout(() => {
+    try {
+      autoUpdater.quitAndInstall(false, true);
+    } catch (error) {
+      reportUpdateError(error);
+    }
+  }, 250);
   return { installing: true };
 };
 
 const setupAutoUpdater = (mainWindow) => {
   if (initialized || !app.isPackaged) return;
   initialized = true;
+  updateWindow = mainWindow;
+  try {
+    notifiedVersion = JSON.parse(fs.readFileSync(notificationStatePath(), 'utf8')).notifiedVersion || null;
+  } catch {
+    notifiedVersion = null;
+  }
   autoUpdater.setFeedURL(UPDATE_FEED);
   writeUpdateLog(
-    `updater initialized. version=${app.getVersion()} feed=${UPDATE_FEED.owner}/${UPDATE_FEED.repo}`
+    `updater initialized. version=${app.getVersion()} executable=${process.execPath} feed=${UPDATE_FEED.owner}/${UPDATE_FEED.repo}`
   );
 
-  autoUpdater.on('update-not-available', async () => {
+  autoUpdater.on('update-not-available', () => {
     writeUpdateLog('update not available.');
-    const mode = activeCheckMode;
-    activeCheckMode = 'background';
-
-    if (mode === 'startup') {
-      sendUpdateStatus(mainWindow, { status: 'idle', mode });
-      return;
-    }
-
-    if (mode !== 'manual') return;
-
-    sendUpdateStatus(mainWindow, {
-      status: 'not-available',
-      mode,
-      message: 'Ya tienes la version mas reciente.',
-    });
-  });
-
-  autoUpdater.on('update-available', async (updateInfo) => {
-    writeUpdateLog(`update available. version=${updateInfo.version}`);
-    if (activeCheckMode === 'background') return;
-
-    sendUpdateStatus(mainWindow, {
-      status: 'downloading',
-      mode: activeCheckMode,
-      version: updateInfo.version,
-      message: `Descargando FoodOrderApp Admin ${updateInfo.version}...`,
-    });
-  });
-
-  autoUpdater.on('error', async (error) => {
-    writeUpdateLog('updater error.', error);
-    const mode = activeCheckMode;
-    activeCheckMode = 'background';
-
-    if (mode === 'startup') {
-      sendUpdateStatus(mainWindow, { status: 'idle', mode });
-      return;
-    }
-
-    if (mode !== 'manual') return;
-
-    sendUpdateStatus(mainWindow, {
-      status: 'error',
-      mode,
-      message: 'No se pudo completar la busqueda de actualizaciones.',
-      detail: error.message,
-    });
-  });
-
-  autoUpdater.on('update-downloaded', async (updateInfo) => {
-    writeUpdateLog(`update downloaded. version=${updateInfo.version}`);
-    const mode = activeCheckMode;
-    activeCheckMode = 'background';
-
-    if (mode === 'startup') {
-      writeUpdateLog('startup update downloaded. installing now.');
-      sendUpdateStatus(mainWindow, {
-        status: 'installing',
-        mode,
-        version: updateInfo.version,
-        message:
-          'Actualizacion descargada. La aplicacion se reiniciara para instalarla.',
+    if (manualCheckRequested) {
+      sendUpdateStatus(updateWindow, {
+        status: 'not-available', mode: 'manual',
+        message: 'Ya tienes la version mas reciente.',
       });
-      setTimeout(() => autoUpdater.quitAndInstall(false, true), 1200);
+    }
+  });
+
+  autoUpdater.on('update-available', (info) => {
+    writeUpdateLog(`update available. version=${info.version}`);
+    if (manualCheckRequested) {
+      sendUpdateStatus(updateWindow, {
+        status: 'downloading', mode: 'manual', version: info.version,
+        message: `Descargando LobotechApp ${info.version}...`,
+      });
+    }
+  });
+
+  autoUpdater.on('error', reportUpdateError);
+
+  autoUpdater.on('update-downloaded', (info) => {
+    const version = String(info.version || '').replace(/^v/, '');
+    if (!version || version === app.getVersion().replace(/^v/, '')) {
+      writeUpdateLog(`ignoring downloaded event for current/invalid version: ${info.version}`);
+      if (manualCheckRequested) sendUpdateStatus(updateWindow, { status: 'idle' });
       return;
     }
-
-    sendUpdateStatus(mainWindow, {
-      status: 'ready',
-      mode,
-      version: updateInfo.version,
-      message: `FoodOrderApp Admin ${updateInfo.version} esta listo para instalar.`,
-      detail: 'Puedes actualizar ahora o seguir trabajando y actualizar mas tarde.',
-    });
+    writeUpdateLog(`update downloaded. currentVersion=${app.getVersion()} targetVersion=${version}`);
+    const alreadyDownloaded = pendingUpdate?.version === version;
+    pendingUpdate = { ...info, version };
+    if (!alreadyDownloaded) notifyReady(updateWindow, { manual: manualCheckRequested });
   });
 
   setTimeout(
