@@ -49,16 +49,35 @@ test('startup download never installs automatically and duplicate events/backgro
   assert.equal(f.checks(), 1);
 });
 
-test('notification survives app restarts, while a new version gets its own notification', async () => {
+test('a pending update is offered again on the next startup, ignoring the old persistent notice state', async () => {
   const f = fixture();
-  f.updater.emit('update-downloaded', { version: '1.6.11' });
+  f.updater.check = () => f.updater.emit('update-downloaded', { version: '1.6.11' });
+  await f.timers.shift()();
+  assert.equal(readyMessages(f).length, 1);
+  f.files.set(path.join('/test', 'update-notifications.json'), JSON.stringify({ notifiedVersion: '1.6.11' }));
   const restarted = fixture(f.files);
-  restarted.updater.emit('update-downloaded', { version: '1.6.11' });
-  assert.equal(readyMessages(restarted).length, 0);
-  await restarted.api.checkForUpdates(restarted.window, { manual: true });
+  restarted.updater.check = () => restarted.updater.emit('update-downloaded', { version: '1.6.11' });
+  await restarted.timers.shift()();
   assert.equal(readyMessages(restarted).length, 1);
+  assert.equal(restarted.installs(), 0);
+  await restarted.api.checkForUpdates(restarted.window);
+  assert.equal(readyMessages(restarted).length, 1);
+  await restarted.api.checkForUpdates(restarted.window, { manual: true });
+  assert.equal(readyMessages(restarted).length, 2);
   restarted.updater.emit('update-downloaded', { version: '1.6.12' });
   assert.equal(readyMessages(restarted).length, 2);
+});
+
+test('an update first downloaded during background work stays silent until manually requested or the next startup', async () => {
+  const f = fixture();
+  f.updater.check = () => f.updater.emit('update-not-available');
+  await f.timers.shift()();
+  f.updater.check = () => f.updater.emit('update-downloaded', { version: '1.6.11' });
+  await f.api.checkForUpdates(f.window);
+  assert.equal(readyMessages(f).length, 0);
+  assert.equal(f.installs(), 0);
+  await f.api.checkForUpdates(f.window, { manual: true });
+  assert.equal(readyMessages(f).length, 1);
 });
 
 test('check lock covers the entire download and manual checks join without changing startup into automatic installation', async () => {

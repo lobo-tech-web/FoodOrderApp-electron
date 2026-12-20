@@ -19,7 +19,7 @@ let installing = false;
 let manualCheckRequested = false;
 let errorReported = false;
 let updateWindow = null;
-let notifiedVersion = null;
+let startupNoticeShown = false;
 
 autoUpdater.autoDownload = true;
 // Instalar únicamente mediante una confirmación explícita en la interfaz.
@@ -58,23 +58,18 @@ const sendUpdateStatus = (mainWindow, payload) => {
   return true;
 };
 
-const notificationStatePath = () => path.join(app.getPath('userData'), 'update-notifications.json');
-const notifyReady = (mainWindow, { manual = false } = {}) => {
+const notifyReady = (mainWindow, { manual = false, mode = activeCheckMode } = {}) => {
   if (!pendingUpdate || installing) return;
   const version = pendingUpdate.version;
-  if (!manual && notifiedVersion === version) return;
+  // Un aviso por inicio. Las comprobaciones posteriores no interrumpen el trabajo.
+  if (!manual && (mode !== 'startup' || startupNoticeShown)) return;
   const sent = sendUpdateStatus(mainWindow, {
-    status: 'ready', mode: manual ? 'manual' : activeCheckMode, version,
+    status: 'ready', mode: manual ? 'manual' : mode, version,
     message: `LobotechApp ${version} esta listo para instalar.`,
-    detail: 'Puedes actualizar ahora o seguir trabajando. Para instalar mas tarde, usa Aplicacion > Buscar actualizaciones.',
+    detail: 'Puedes actualizar ahora o seguir trabajando. Te lo recordaremos al volver a abrir la aplicacion, o puedes usar Aplicacion > Buscar actualizaciones.',
   });
   if (!sent) return;
-  notifiedVersion = version;
-  try {
-    fs.writeFileSync(notificationStatePath(), JSON.stringify({ notifiedVersion: version }), 'utf8');
-  } catch (error) {
-    writeUpdateLog('could not save update notification state.', error);
-  }
+  startupNoticeShown = true;
 };
 
 const reportUpdateError = (error) => {
@@ -113,7 +108,7 @@ const checkForUpdates = async (
   if (installing) return null;
   if (pendingUpdate) {
     // El instalador ya está descargado: no volver a consultar ni descargar.
-    if (manual) notifyReady(mainWindow, { manual: true });
+    if (manual || mode === 'startup') notifyReady(mainWindow, { manual, mode });
     return null;
   }
   if (checkingForUpdates) {
@@ -171,11 +166,6 @@ const setupAutoUpdater = (mainWindow) => {
   if (initialized || !app.isPackaged) return;
   initialized = true;
   updateWindow = mainWindow;
-  try {
-    notifiedVersion = JSON.parse(fs.readFileSync(notificationStatePath(), 'utf8')).notifiedVersion || null;
-  } catch {
-    notifiedVersion = null;
-  }
   autoUpdater.setFeedURL(UPDATE_FEED);
   writeUpdateLog(
     `updater initialized. version=${app.getVersion()} executable=${process.execPath} feed=${UPDATE_FEED.owner}/${UPDATE_FEED.repo}`
