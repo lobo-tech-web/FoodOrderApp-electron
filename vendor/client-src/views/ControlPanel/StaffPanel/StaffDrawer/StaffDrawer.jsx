@@ -71,6 +71,21 @@ export const StaffDrawer = ({
     return <LocalDiningIcon />;
   };
 
+  const showRoleOptions = () => {
+    const employee = getEmployeeRole(user.staffRole);
+    if (employee === "ENCARGADO") {
+      // MOSTRAR LOS PANELES QUE CORRESPONDAN
+    }
+    if (employee === "CAJERO") {
+      // MOSTRAR LOS PANELES QUE CORRESPONDAN
+    }
+    if (employee === "COCINERO") {
+      // MOSTRAR UNICAMENTE LOS PEDIDOS Y QUE SEAN MODIFICABLES
+      // LOS ESTADOS POR BOTONES
+    }
+    return null;
+  };
+
   return (
     <Box
       sx={{
