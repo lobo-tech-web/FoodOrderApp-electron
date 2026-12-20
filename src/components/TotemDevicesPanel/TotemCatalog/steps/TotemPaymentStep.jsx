@@ -69,8 +69,8 @@ export const TotemPaymentStep = ({
   useEffect(() => {
     if (!completed || !printResult || printing || busy || error) return;
 
-    // const timer = setTimeout(onFinish, 20000);
-    // return () => clearTimeout(timer);
+    const timer = setTimeout(onFinish, 20000);
+    return () => clearTimeout(timer);
   }, [completed, printResult, printing, busy, error, onFinish]);
 
   const reprint = async () => {
@@ -89,8 +89,14 @@ export const TotemPaymentStep = ({
       <Stack spacing={3} alignItems="center" sx={{ py: 4 }}>
         {!completed && !terminal && <CircularProgress />}
         {!completed && (
-          <Typography variant="h5" textAlign="center" sx={{ fontFamily: "fontFamily.secondary" }}>
-            {terminal ? "El pago no se completó" : "Estamos verificando tu pago"}
+          <Typography
+            variant="h5"
+            textAlign="center"
+            sx={{ fontFamily: "fontFamily.secondary" }}
+          >
+            {terminal
+              ? "El pago no se completó"
+              : "Estamos verificando tu pago"}
           </Typography>
         )}
 
@@ -144,11 +150,13 @@ export const TotemPaymentStep = ({
           <Typography variant="h3">{money(checkout.totalAmount)}</Typography>
         )}
 
-        {completed && <Typography variant="subtitle1" textAlign="center">
-          {counterPayment
-            ? "Acercate al mostrador con el número de tu pedido para abonarlo."
-            : "Te llamamos con este número"}
-        </Typography>}
+        {completed && (
+          <Typography variant="subtitle1" textAlign="center">
+            {counterPayment
+              ? "Acercate al mostrador con el número de tu pedido para abonarlo."
+              : "Te llamamos con este número"}
+          </Typography>
+        )}
 
         {error && <Alert severity="warning">{error}</Alert>}
 
