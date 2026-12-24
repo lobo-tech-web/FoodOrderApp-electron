@@ -26,6 +26,7 @@ import { PrinterConfigModal } from "@/components/PanelComponents/ModalEditOrder/
 import { AdminLogin } from "./components/AdminLogin/AdminLogin.jsx";
 import { LocalOrders } from "./components/LocalOrders/LocalOrders.jsx";
 import { OrderStatusDisplay } from "./components/OrderStatusDisplay/OrderStatusDisplay.jsx";
+import { ChangelogDialog } from "./components/ChangelogDialog.jsx";
 // --------------------
 
 // ---- Panels ----
@@ -209,10 +210,40 @@ export const AdminDesktopApp = () => {
   const tokenRefreshInProgressRef = useRef(false);
   const [printerConfigOpen, setPrinterConfigOpen] = useState(false);
   const [updateState, setUpdateState] = useState(null);
+  const [changelog, setChangelog] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const show = async (manual = false) => {
+      try {
+        const data = await window.electronAPI?.getChangelog?.();
+
+        if (!active) return;
+        if (data?.entry && (manual || data.shouldShow)) setChangelog(data);
+        else if (manual)
+          setUpdateMessage({
+            status: "not-available",
+            message: "No hay novedades publicadas para esta versión.",
+          });
+      } catch {
+        /* Las novedades no deben impedir trabajar. */
+      }
+    };
+
+    void show();
+    const stop = window.electronAPI?.onOpenChangelog?.(() => void show(true));
+
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, []);
+
   const [updateMessage, setUpdateMessage] = useState(null);
   const [offlineStatus, setOfflineStatus] = useState(() =>
     getOfflineStatusSnapshot(),
   );
+
   const [syncDialog, setSyncDialog] = useState({
     open: false,
     loading: false,
@@ -489,18 +520,21 @@ export const AdminDesktopApp = () => {
     }));
     try {
       const result = await window.electronAPI?.installUpdate?.();
+
       if (!result?.installing) {
         setUpdateState(null);
         setUpdateMessage({
           status: "error",
-          message: "La actualizacion no esta lista para instalar. Usa Aplicacion > Buscar actualizaciones para comprobarla nuevamente.",
+          message:
+            "La actualizacion no esta lista para instalar. Usa Aplicacion > Buscar actualizaciones para comprobarla nuevamente.",
         });
       }
     } catch {
       setUpdateState(null);
       setUpdateMessage({
         status: "error",
-        message: "No se pudo solicitar la instalacion. Podes volver a intentarlo desde Aplicacion > Buscar actualizaciones.",
+        message:
+          "No se pudo solicitar la instalacion, podes volver a intentarlo desde Aplicacion > Buscar actualizaciones.",
       });
     }
   };
@@ -548,10 +582,21 @@ export const AdminDesktopApp = () => {
         <Route path="/totem-devices" element={<TotemDevicesPanel />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+
       <PrinterConfigModal
         open={printerConfigOpen}
         onClose={() => setPrinterConfigOpen(false)}
       />
+
+      <ChangelogDialog
+        data={changelog}
+        open={Boolean(changelog) && !updateDialogOpen}
+        onClose={() => {
+          setChangelog(null);
+          void window.electronAPI?.markChangelogSeen?.().catch(() => {});
+        }}
+      />
+
       <Dialog
         open={updateDialogOpen}
         onClose={updateIsReady ? handleDismissUpdate : undefined}
@@ -576,8 +621,8 @@ export const AdminDesktopApp = () => {
                 }}
               >
                 {updateIsReady
-                  ? "Actualizacion disponible"
-                  : "Actualizando aplicacion"}
+                  ? "Actualización disponible"
+                  : "Actualizando aplicación"}
               </Typography>
               {updateState?.version && (
                 <Typography
@@ -591,8 +636,9 @@ export const AdminDesktopApp = () => {
           </Box>
 
           <Typography sx={{ fontFamily: "fontFamily.secondary", mb: 1.5 }}>
-            {updateState?.message || "Preparando actualizacion..."}
+            {updateState?.message || "Preparando actualización..."}
           </Typography>
+
           {updateState?.detail && (
             <Typography
               variant="body2"
@@ -607,16 +653,19 @@ export const AdminDesktopApp = () => {
           )}
           {updateIsBusy && <LinearProgress color="primary" />}
         </DialogContent>
+
         {updateIsReady && (
           <DialogActions sx={{ bgcolor: "background.paper", px: 3, pb: 2 }}>
             <Button onClick={handleDismissUpdate} color="inherit">
               Mas tarde
             </Button>
+
             <Button variant="contained" onClick={handleInstallUpdate}>
               Actualizar ahora
             </Button>
           </DialogActions>
         )}
+
         {updateIsInstalling && (
           <DialogActions sx={{ bgcolor: "background.paper", px: 3, pb: 2 }}>
             <Typography
@@ -628,6 +677,7 @@ export const AdminDesktopApp = () => {
           </DialogActions>
         )}
       </Dialog>
+
       <Dialog
         open={syncDialog.open}
         onClose={
@@ -648,11 +698,14 @@ export const AdminDesktopApp = () => {
           <Alert severity={syncDialog.severity} sx={{ mb: 2 }}>
             {syncDialog.title}
           </Alert>
+
           <Typography sx={{ fontFamily: "fontFamily.secondary", mb: 2 }}>
             {syncDialog.message}
           </Typography>
+
           {syncDialog.loading && <LinearProgress color="primary" />}
         </DialogContent>
+
         {!syncDialog.loading && (
           <DialogActions sx={{ bgcolor: "background.paper", px: 3, pb: 2 }}>
             <Button
@@ -666,6 +719,7 @@ export const AdminDesktopApp = () => {
           </DialogActions>
         )}
       </Dialog>
+
       <Snackbar
         open={Boolean(updateMessage)}
         autoHideDuration={6000}

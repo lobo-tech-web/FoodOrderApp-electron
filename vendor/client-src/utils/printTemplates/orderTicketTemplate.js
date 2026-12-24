@@ -1,6 +1,10 @@
 // ---- Utils ----
 import { cleanMoneyValue, formatCurrency } from '@/utils/orderCalculations.js';
-import { getOrderDisplayNumber, hasProvisionalOrderNumber } from '@/utils/orderReference.js';
+import {
+  formatOrderReference,
+  getOfflineOrderReference,
+  hasProvisionalOrderNumber
+} from '@/utils/orderReference.js';
 import {
   formatCustomOptionForTicketPrint,
   getSortedCustomOptionsForPrint,
@@ -38,7 +42,7 @@ const getOrderDateParts = (order = {}) => {
   };
 };
 
-const getOrderNumber = getOrderDisplayNumber;
+const getOrderNumber = formatOrderReference;
 
 const getBusinessName = (order = {}, options = {}) =>
   options.businessName ||
@@ -202,10 +206,8 @@ export const buildOrderTicketHtml = (order = {}, options = {}) => {
     : businessName;
 
   const ticketBadge = hasProvisionalOrderNumber(order)
-    ? `PEDIDO PROVISORIO #${orderNumber}`
-    : isLocalOrderTicket
-      ? `TE LLAMAN CON EL #${orderNumber}`
-      : `PEDIDO #${orderNumber}`;
+    ? `PEDIDO PROVISORIO ${orderNumber}`
+    : `PEDIDO ${orderNumber}`;
 
   const logoUrl = getBusinessLogoUrl(order, options);
 
@@ -228,7 +230,7 @@ export const buildOrderTicketHtml = (order = {}, options = {}) => {
   <html>
     <head>
       <meta charset="utf-8" />
-      <title>Ticket Pedido #${escapeHtml(orderNumber)}</title>
+      <title>Ticket Pedido ${escapeHtml(orderNumber)}</title>
       <style>
         @page { size: 80mm auto; margin: 0; }
         * { box-sizing: border-box; }
@@ -461,6 +463,8 @@ export const buildOrderTicketHtml = (order = {}, options = {}) => {
             ${paidLabelHtml}
             <h1 class="ticket-business">${escapeHtml(ticketTitle)}</h1>
             <div class="ticket-order-badge">${escapeHtml(ticketBadge)}</div>
+            ${isLocalOrderTicket ? '<div>Te llamamos con este número</div>' : ''}
+            ${order.deliveryReference && getOfflineOrderReference(order) ? `<div>Ticket original: ${escapeHtml(getOfflineOrderReference(order))}</div>` : ''}
             <p class="ticket-date">${escapeHtml(date)} - ${escapeHtml(time)}</p>
             <div class="ticket-tax-label">TICKET NO VALIDO COMO FACTURA</div>
           </header>

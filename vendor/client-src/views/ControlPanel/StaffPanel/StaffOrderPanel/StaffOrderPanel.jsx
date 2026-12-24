@@ -80,7 +80,10 @@ export const StaffOrderPanel = ({
   const [rowsPerPage, setRowsPerPage] = useState(50);
 
   const [period, setPeriod] = useState("day");
+  const isKitchen = user?.staffRole === "kitchen";
+  const effectivePeriod = isKitchen ? "day" : period;
   const { filterOrderByDate, updateOrder } = useOrders();
+
   const restaurantId = user?.role === "staff" ? user.restaurantId : user?.id;
   const canReadOrders = hasOrderPermission(user, "read");
   const canUpdateStatus = hasOrderPermission(user, "updateStatus");
@@ -96,10 +99,10 @@ export const StaffOrderPanel = ({
     return {
       restaurantId: canReadOrders ? restaurantId : null,
       mode: "date",
-      period,
+      period: effectivePeriod,
       date: year + "-" + month + "-" + day,
     };
-  }, [restaurantId, canReadOrders, period]);
+  }, [restaurantId, canReadOrders, effectivePeriod]);
 
   const loadOrders = useCallback(
     (requested) => {
@@ -468,8 +471,9 @@ export const StaffOrderPanel = ({
         cashRegisterId={cashRegisterId}
         selectedOrders={selectedOrdersCheckbox}
         loading={isRefreshing}
-        period={period}
+        period={effectivePeriod}
         onPeriodChange={(nextPeriod) => {
+          if (isKitchen) return;
           setPeriod(nextPeriod);
           resetFilterSelection();
         }}
@@ -509,7 +513,7 @@ export const StaffOrderPanel = ({
           sx={{ flex: "1 1 300px", minWidth: 0 }}
         />
 
-        {availableRiders.length > 0 && period === "day" && (
+        {availableRiders.length > 0 && effectivePeriod === "day" && (
           <RiderCountIndicator
             totalOrders={allOrders}
             availableRiders={availableRiders}
@@ -537,7 +541,7 @@ export const StaffOrderPanel = ({
             m: 2,
           }}
         >
-          {period === "day" ? "PEDIDOS DE HOY" : "PEDIDOS DEL MES"}
+          {effectivePeriod === "day" ? "PEDIDOS DE HOY" : "PEDIDOS DEL MES"}
         </Typography>
 
         <OrderTableFilters

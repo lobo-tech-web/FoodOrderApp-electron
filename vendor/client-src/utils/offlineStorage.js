@@ -5,6 +5,20 @@ const BACKEND_STATUS_KEY = `${OFFLINE_PREFIX}:backendReachable`;
 const RESTAURANT_CACHE_PREFIX = `${OFFLINE_PREFIX}:restaurant`;
 const ORDERS_KEY = `${OFFLINE_PREFIX}:orders`;
 
+const activeSubmissions = new Set();
+
+export const getOfflineCreator = () => {
+  try {
+    const actor = JSON.parse(window.secureStorage?.getItem?.('user') || window.localStorage.getItem('user'));
+    if (!actor?.id || !['admin', 'staff', 'dev'].includes(actor.role)) return null;
+
+    return {
+      id: actor.id, role: actor.role, restaurantId: actor.role === 'staff' ? actor.restaurantId : actor.id,
+      name: actor.businessName || actor.name || ''
+    };
+  } catch { return null; }
+};
+
 export const OFFLINE_STATUS_EVENT = "lobotech-offline-status-change";
 export const OFFLINE_ORDERS_EVENT = "lobotech-offline-orders-change";
 
@@ -199,20 +213,19 @@ const saveOfflineOrders = (orders) => {
 };
 
 const getNextLocalOrderIndex = (restaurantId, dateKey) => {
-  const cachedServerOrders = getCachedOrdersForDate(restaurantId, dateKey);
   const offlineOrders = getOfflineOrders(restaurantId).filter(
     (order) => getOrderDateKey(order.orderDate) === dateKey,
   );
 
   const maxLocalIndex = offlineOrders.reduce(
-    (max, order) => Math.max(max, Number(order.orderIndex || 0)),
+    (max, order) => Math.max(max, Number(order.clientOfflineOrderNumber || 0)),
     0,
   );
 
-  return Math.max(cachedServerOrders.length, maxLocalIndex) + 1;
+  return maxLocalIndex + 1;
 };
 
-export const createOfflineOrder = (orderData = {}) => {
+export const createOfflineOrder = (orderData = {}, { submitting = false } = {}) => {
   const orderDate = orderData.orderDate?.day
     ? orderData.orderDate
     : getCurrentOrderDate();
@@ -224,27 +237,60 @@ export const createOfflineOrder = (orderData = {}) => {
     .toString(36)
     .slice(2, 8)}`;
 
-  const orderIndex = getNextLocalOrderIndex(restaurantId, dateKey);
+  const orderIndex = submitting ? null : getNextLocalOrderIndex(restaurantId, dateKey);
   const now = new Date().toISOString();
 
   const offlineOrder = {
     ...orderData,
     id: offlineId,
     clientOfflineId: offlineId,
-    clientOfflineOrderNumber: orderIndex,
+    clientRequestId: orderData.clientRequestId || window.crypto.randomUUID(),
+    offlineCreator: getOfflineCreator(),
     orderDate,
-    orderIndex,
-    orderNumber: orderIndex,
-    number: orderIndex,
+    ...(!submitting && { clientOfflineOrderNumber: orderIndex, orderIndex, orderNumber: orderIndex, number: orderIndex }),
     restaurantId,
     offlineOrder: true,
-    offlineSyncStatus: "pending",
+    offlineSyncStatus: submitting ? "submitting" : "pending",
     offlineCreatedAt: now,
     offlineUpdatedAt: now,
   };
 
-  saveOfflineOrders([offlineOrder, ...getOfflineOrders()]);
+  if (submitting) {
+    for (const key of ['clientOfflineOrderNumber', 'orderIndex', 'orderNumber', 'number']) delete offlineOrder[key];
+  }
+
+  // Persistir antes de enviar o imprimir. Si no hay espacio, no confirmar un pedido irrecuperable.
+  const saved = [offlineOrder, ...getOfflineOrders()];
+  window.localStorage.setItem(ORDERS_KEY, JSON.stringify(saved));
+  if (submitting) activeSubmissions.add(offlineId);
+
+  saveOfflineOrders(saved);
   return offlineOrder;
+};
+
+export const queueOfflineSubmission = (id) => {
+  const orders = getOfflineOrders();
+  const order = orders.find(item => item.clientOfflineId === id);
+
+  if (!order) throw new Error('No se encontró el pedido pendiente');
+
+  const number = order.clientOfflineOrderNumber || getNextLocalOrderIndex(order.restaurantId, getOrderDateKey(order.orderDate));
+
+  Object.assign(order, {
+    clientOfflineOrderNumber: number, orderIndex: number,
+    orderNumber: number, number, offlineSyncStatus: 'pending'
+  });
+
+  window.localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+  activeSubmissions.delete(id);
+  saveOfflineOrders(orders);
+
+  return order;
+};
+
+export const discardOfflineSubmission = (id) => {
+  activeSubmissions.delete(id);
+  saveOfflineOrders(getOfflineOrders().filter(order => order.clientOfflineId !== id));
 };
 
 export const updateOfflineOrder = (orderId, patch = {}) => {
@@ -288,10 +334,30 @@ export const markOfflineOrderSyncError = (orderId, error) =>
     offlineSyncError: error?.message || String(error || "Error de sincronizacion"),
   });
 
-export const getPendingOfflineOrders = () =>
-  getOfflineOrders().filter((order) =>
-    ["pending", "error"].includes(order.offlineSyncStatus),
-  );
+export const getPendingOfflineOrders = () => {
+  const orders = getOfflineOrders();
+
+  const pending = orders.filter(order => !activeSubmissions.has(order.clientOfflineId) &&
+    ['pending', 'error', 'submitting', 'syncing'].includes(order.offlineSyncStatus));
+
+  let changed = false;
+
+  // Recuperar solicitudes interrumpidas al cerrar la app antes de conocer la respuesta.
+  for (const order of pending) {
+    if (order.clientOfflineOrderNumber) continue;
+
+    const day = getOrderDateKey(order.orderDate);
+    const next = orders.filter(item => item.restaurantId === order.restaurantId && getOrderDateKey(item.orderDate) === day)
+      .reduce((max, item) => Math.max(max, Number(item.clientOfflineOrderNumber || 0)), 0) + 1;
+
+    Object.assign(order, { clientOfflineOrderNumber: next, orderIndex: next, orderNumber: next, number: next });
+    changed = true;
+  }
+
+  if (changed) window.localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+
+  return pending;
+};
 
 export const getPendingOfflineOrdersCount = () =>
   getPendingOfflineOrders().length;
@@ -323,12 +389,18 @@ export const mergeOrdersWithOffline = (
   dateFilter = null,
 ) => {
   const serverIds = new Set(serverOrders.map((order) => order.id));
+
   const offlineOrders = getOfflineOrders(restaurantId).filter((order) => {
+    if (activeSubmissions.has(order.clientOfflineId)) return false;
+
     const matchesDate = dateFilter
       ? orderMatchesDateFilter(order.orderDate, dateFilter)
       : !dateKey || getOrderDateKey(order.orderDate) === dateKey;
+
     const isAlreadyOnServer =
-      order.serverOrderId && serverIds.has(order.serverOrderId);
+      (order.serverOrderId && serverIds.has(order.serverOrderId)) ||
+      serverOrders.some(server => (order.clientRequestId && server.clientRequestId === order.clientRequestId) ||
+        (order.clientOfflineId && server.clientOfflineId === order.clientOfflineId));
 
     return matchesDate && !isAlreadyOnServer;
   });

@@ -19,7 +19,8 @@ test("shared order creation permits the trusted totem transaction but retains no
   const Orders = {
     sequelize: { transaction: async () => transaction, query: async () => [[{ nextNumber: 1 }]] },
     findOne: async () => null,
-    create: async (data) => ({ ...data, id: 1, toJSON: () => data }),
+    create: async (data) => ({ ...data, id: 1, toJSON: () => data,
+      async update(fields) { Object.assign(this, fields); } }),
   };
   const modules = {
     "../db.js": {
@@ -36,6 +37,7 @@ test("shared order creation permits the trusted totem transaction but retains no
     "../utils/orderReportSnapshotUtils.js": {
       snapshotOrderReportCategories: async ({ cartItems }) => cartItems,
     },
+    "../utils/offlineOrderIdentity.js": require("../../FoodOrderApp-api/src/utils/offlineOrderIdentity.js"),
     "../utils/orderDeliveryReference.js": require("../../FoodOrderApp-api/src/utils/orderDeliveryReference.js"),
     "../utils/orderUtils.js": {
       getAuthRestaurantId: (actor, id) =>
@@ -115,4 +117,13 @@ test("shared order creation permits the trusted totem transaction but retains no
     create({ ...input, paymentMethod: "EFECTIVO" }, { role: "admin", id: "shop" }),
     (error) => error.status === 409 && /EFECTIVO/.test(error.message),
   );
+  const requestId = require('node:crypto').randomUUID();
+  const original = await create({ ...input, status: 'EN PREPARACIÓN', clientRequestId: requestId }, { role: 'admin', id: 'shop' });
+  Orders.findOne = async ({ where }) => where.clientRequestId === requestId ? original : null;
+  Orders.create = async () => { throw Error('A retry must not create another order'); };
+  const recovered = await create({ ...input, clientRequestId: requestId,
+    clientOfflineId: 'offline-retry', clientOfflineOrderNumber: 23 }, { role: 'admin', id: 'shop' });
+  assert.equal(recovered.id, original.id);
+  assert.equal(recovered.deliveryReference, original.deliveryReference);
+  assert.equal(recovered.clientOfflineOrderNumber, 23);
 });

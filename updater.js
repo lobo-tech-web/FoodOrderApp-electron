@@ -1,16 +1,19 @@
 const { app, dialog } = require('electron');
+const { autoUpdater } = require('electron-updater');
+
 const fs = require('fs');
 const path = require('path');
-const { autoUpdater } = require('electron-updater');
 
 const INITIAL_UPDATE_CHECK_DELAY_MS = 1000;
 const UPDATE_INTERVAL_MS = 4 * 60 * 60 * 1000;
+
 const UPDATE_FEED = {
   provider: 'github',
   owner: 'lobo-tech-web',
   repo: 'FoodOrderApp-electron',
   releaseType: 'release',
 };
+
 let initialized = false;
 let checkingForUpdates = false;
 let activeCheckMode = 'background';
@@ -24,6 +27,7 @@ let startupNoticeShown = false;
 autoUpdater.autoDownload = true;
 // Instalar únicamente mediante una confirmación explícita en la interfaz.
 autoUpdater.autoInstallOnAppQuit = false;
+autoUpdater.autoRunAppAfterInstall = true;
 autoUpdater.allowDowngrade = false;
 
 const writeUpdateLog = (message, error) => {
@@ -54,6 +58,7 @@ const showMessage = (mainWindow, options) => {
 
 const sendUpdateStatus = (mainWindow, payload) => {
   if (!mainWindow || mainWindow.isDestroyed()) return false;
+
   mainWindow.webContents.send('update-status', payload);
   return true;
 };
@@ -61,13 +66,16 @@ const sendUpdateStatus = (mainWindow, payload) => {
 const notifyReady = (mainWindow, { manual = false, mode = activeCheckMode } = {}) => {
   if (!pendingUpdate || installing) return;
   const version = pendingUpdate.version;
+
   // Un aviso por inicio. Las comprobaciones posteriores no interrumpen el trabajo.
   if (!manual && (mode !== 'startup' || startupNoticeShown)) return;
+
   const sent = sendUpdateStatus(mainWindow, {
     status: 'ready', mode: manual ? 'manual' : mode, version,
     message: `LobotechApp ${version} esta listo para instalar.`,
     detail: 'Puedes actualizar ahora o seguir trabajando. Te lo recordaremos al volver a abrir la aplicacion, o puedes usar Aplicacion > Buscar actualizaciones.',
   });
+
   if (!sent) return;
   startupNoticeShown = true;
 };
@@ -78,6 +86,7 @@ const reportUpdateError = (error) => {
   installing = false;
   if (errorReported) return;
   errorReported = true;
+
   if (wasInstalling || manualCheckRequested) {
     sendUpdateStatus(updateWindow, {
       status: 'error', mode: wasInstalling ? 'manual' : activeCheckMode,
@@ -106,11 +115,13 @@ const checkForUpdates = async (
   }
 
   if (installing) return null;
+
   if (pendingUpdate) {
     // El instalador ya está descargado: no volver a consultar ni descargar.
     if (manual || mode === 'startup') notifyReady(mainWindow, { manual, mode });
     return null;
   }
+
   if (checkingForUpdates) {
     if (manual) {
       manualCheckRequested = true;
@@ -127,11 +138,14 @@ const checkForUpdates = async (
   errorReported = false;
   checkingForUpdates = true;
   writeUpdateLog(`checking for updates. mode=${mode} currentVersion=${app.getVersion()}`);
+
   if (manual) {
     sendUpdateStatus(mainWindow, { status: 'checking', mode, message: 'Buscando actualizaciones...' });
   }
+
   try {
     const result = await autoUpdater.checkForUpdates();
+
     // La consulta finaliza antes de la descarga. Mantener el bloqueo hasta completarla.
     await result?.downloadPromise;
     return result;
@@ -147,11 +161,20 @@ const checkForUpdates = async (
 
 const installDownloadedUpdate = () => {
   writeUpdateLog('install update requested from renderer.');
+
   if (!app.isPackaged) return { installing: false, reason: 'not-packaged' };
   if (installing) return { installing: true };
   if (!pendingUpdate) return { installing: false, reason: 'not-ready' };
+
+  try {
+    require('./changelog-manager.js').createChangelogManager(app).recordPending(pendingUpdate.version);
+  } catch (error) {
+    writeUpdateLog('could not save pending changelog version.', error);
+  }
+
   installing = true;
   errorReported = false;
+
   setTimeout(() => {
     try {
       autoUpdater.quitAndInstall(false, true);
@@ -159,20 +182,24 @@ const installDownloadedUpdate = () => {
       reportUpdateError(error);
     }
   }, 250);
+
   return { installing: true };
 };
 
 const setupAutoUpdater = (mainWindow) => {
   if (initialized || !app.isPackaged) return;
+
   initialized = true;
   updateWindow = mainWindow;
   autoUpdater.setFeedURL(UPDATE_FEED);
+
   writeUpdateLog(
     `updater initialized. version=${app.getVersion()} executable=${process.execPath} feed=${UPDATE_FEED.owner}/${UPDATE_FEED.repo}`
   );
 
   autoUpdater.on('update-not-available', () => {
     writeUpdateLog('update not available.');
+
     if (manualCheckRequested) {
       sendUpdateStatus(updateWindow, {
         status: 'not-available', mode: 'manual',
@@ -183,6 +210,7 @@ const setupAutoUpdater = (mainWindow) => {
 
   autoUpdater.on('update-available', (info) => {
     writeUpdateLog(`update available. version=${info.version}`);
+
     if (manualCheckRequested) {
       sendUpdateStatus(updateWindow, {
         status: 'downloading', mode: 'manual', version: info.version,
@@ -195,14 +223,17 @@ const setupAutoUpdater = (mainWindow) => {
 
   autoUpdater.on('update-downloaded', (info) => {
     const version = String(info.version || '').replace(/^v/, '');
+
     if (!version || version === app.getVersion().replace(/^v/, '')) {
       writeUpdateLog(`ignoring downloaded event for current/invalid version: ${info.version}`);
       if (manualCheckRequested) sendUpdateStatus(updateWindow, { status: 'idle' });
       return;
     }
+
     writeUpdateLog(`update downloaded. currentVersion=${app.getVersion()} targetVersion=${version}`);
     const alreadyDownloaded = pendingUpdate?.version === version;
     pendingUpdate = { ...info, version };
+
     if (!alreadyDownloaded) notifyReady(updateWindow, { manual: manualCheckRequested });
   });
 

@@ -37,6 +37,9 @@ import {
 import {
   cacheOrdersForDate,
   createOfflineOrder,
+  queueOfflineSubmission,
+  discardOfflineSubmission,
+  getOfflineCreator,
   getCachedOrdersForDate,
   getOrderDateKey,
   getPendingOfflineOrders,
@@ -310,40 +313,36 @@ export const OrderProvider = ({ children }) => {
   }, []);
 
   const addOrder = useCallback(async (data) => {
+    const staged = createOfflineOrder(data, { submitting: true });
+
     try {
       if (isForcedOfflineMode()) {
-        const offlineOrder = createOfflineOrder(data);
-        dispatch({
-          type: ACTION_TYPES.ADD_ORDER,
-          payload: offlineOrder,
-        });
-        return offlineOrder;
+        const queued = queueOfflineSubmission(staged.clientOfflineId);
+        dispatch({ type: ACTION_TYPES.ADD_ORDER, payload: queued });
+        return queued;
       }
 
-      const response = await addNewOrderServices(data);
-      setBackendReachable(true);
-
-      const createdOrder = response?.order || response;
-      dispatch({
-        type: ACTION_TYPES.ADD_ORDER,
-        payload: createdOrder,
+      const response = await addNewOrderServices({
+        ...data,
+        clientRequestId: staged.clientRequestId,
       });
+      const createdOrder = response?.order || response;
+
+      // Solo los pedidos que realmente quedaron offline necesitan conservarse en la cola.
+      discardOfflineSubmission(staged.clientOfflineId);
+      setBackendReachable(true);
+      dispatch({ type: ACTION_TYPES.ADD_ORDER, payload: createdOrder });
 
       return createdOrder;
     } catch (error) {
       if (isNetworkError(error)) {
+        const queued = queueOfflineSubmission(staged.clientOfflineId);
         setBackendReachable(false);
-
-        const offlineOrder = createOfflineOrder(data);
-
-        dispatch({
-          type: ACTION_TYPES.ADD_ORDER,
-          payload: offlineOrder,
-        });
-
-        return offlineOrder;
+        dispatch({ type: ACTION_TYPES.ADD_ORDER, payload: queued });
+        return queued;
       }
 
+      discardOfflineSubmission(staged.clientOfflineId);
       throw error.response?.data?.message || error.message;
     }
   }, []);
@@ -594,7 +593,17 @@ export const OrderProvider = ({ children }) => {
     if (isForcedOfflineMode()) return [];
     if (offlineSyncInProgress) return [];
 
-    const pendingOrders = getPendingOfflineOrders();
+    const actor = getOfflineCreator();
+    const pendingOrders = getPendingOfflineOrders().filter(
+      (order) =>
+        actor &&
+        (actor.role === "dev" ||
+          String(order.restaurantId) === String(actor.restaurantId)) &&
+        (actor.role !== "staff" ||
+          !order.offlineCreator ||
+          order.offlineCreator.id === actor.id),
+    );
+
     if (!pendingOrders.length) return [];
 
     offlineSyncInProgress = true;

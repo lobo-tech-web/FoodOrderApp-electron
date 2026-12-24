@@ -127,6 +127,9 @@ const loadMain = async ({ production = false, totem = false } = {}) => {
       },
     },
     "./updater.js": { setupAutoUpdater() {} },
+    "./changelog-manager.js": { createChangelogManager: () => ({
+      getCurrent: () => null, markSeen: () => ({ ok: true }), recordPending() {},
+    }) },
     "./printer-manager.js": { createPrinterManager: () => ({}) },
     "./totem-manager.js": { createTotemManager: () => ({ hasCredential: () => true, authorizeExit: async (password) => ({ ok: password === "admin-secret" }) }) },
     "./totem-appearance.js": require("../totem-appearance.js"),

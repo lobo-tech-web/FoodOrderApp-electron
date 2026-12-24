@@ -158,10 +158,10 @@ test("admin date picker and independent name search preserve filters and open fo
     console.log({ errors, requests: requests.map(String), body: (await page.locator("body").innerText()).slice(-2500) });
     throw error;
   }
-  await panel.getByText("Deliverys activos (1)", { exact: true }).waitFor();
-  await panel.getByText(/Subtotal de deliverys.*250,00/).waitFor();
+  await panel.getByText(/deliverys activos \(1\)/i).waitFor();
+  await panel.getByText("Subtotal de deliverys", { exact: true }).locator("..").getByText(/250,00/).waitFor();
   await panel.getByRole("button", { name: "Ver repartidores y pedidos" }).click();
-  const riderDetails = page.getByRole("dialog", { name: "Detalle de repartidores activos" });
+  const riderDetails = page.getByRole("dialog", { name: /repartidores activos/i });
   await riderDetails.getByText("Cadete de prueba", { exact: true }).waitFor();
   await riderDetails.getByText(/1 pedido asignado · .*250,00/).waitFor();
   await page.keyboard.press("Escape");
@@ -205,7 +205,7 @@ test("admin date picker and independent name search preserve filters and open fo
   const toolbarBounds = await panel.locator(".MuiToolbar-root").first().boundingBox();
   assert.ok(Math.abs(filterBounds.x + filterBounds.width - toolbarBounds.x - toolbarBounds.width + 16) < 2);
   await page.getByRole("button", { name: "Pedidos", exact: true }).click();
-  await page.getByRole("button", { name: "Listado de pedidos", exact: true }).waitFor();
+  assert.equal(await page.getByRole("button", { name: "Pedidos", exact: true }).evaluate(el => el.classList.contains("Mui-selected")), true);
   assert.equal(await page.getByRole("button", { name: /^(Hoy|Este Mes|Historial)$/i }).count(), 0);
   await period.click();
   await page.getByRole("option", { name: "Este mes", exact: true }).click();

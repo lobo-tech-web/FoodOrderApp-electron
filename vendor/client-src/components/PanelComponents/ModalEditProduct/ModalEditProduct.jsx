@@ -1,4 +1,8 @@
-import { getProductCategoryIds } from '@/utils/productCategories.js';
+import {
+  canStaffUse,
+  getStaffRestaurantId,
+} from "@/utils/staffPanelPermissions.js";
+import { getProductCategoryIds } from "@/utils/productCategories.js";
 import { useState, useEffect, useMemo, useCallback } from "react";
 
 // ---- MATERIAL UI ----
@@ -87,6 +91,14 @@ export const ModalEditProduct = ({
   } = useProducts();
   const { userState } = useUser();
 
+  const actor = userState.user;
+  const restaurantId = getStaffRestaurantId(actor);
+  const canDelete = actor?.role === "admin" || actor?.role === "dev";
+  const canSave =
+    actor?.role === "admin" ||
+    actor?.role === "dev" ||
+    (isEditing && canStaffUse(actor, "products", "update"));
+
   const allCategories = useMemo(
     () => productState.categorys || [],
     [productState.categorys],
@@ -96,6 +108,7 @@ export const ModalEditProduct = ({
   const [imagePreview, setImagePreview] = useState("");
 
   const handleDeleteProduct = async (productData) => {
+    if (!canDelete) return;
     const isConfirmed = window.confirm(
       "¿Estás seguro de que quieres eliminar este producto?",
     );
@@ -117,7 +130,7 @@ export const ModalEditProduct = ({
     setCustomOptions([]);
     setImagePreview("");
     handleClose();
-  }, [handleClose]);
+  }, [handleClose, isEditing]);
 
   const handleImageUpload = (event) => {
     const file = event.target.files[0];
@@ -133,28 +146,42 @@ export const ModalEditProduct = ({
 
   // Función para limpiar las propiedades que no queremos enviar al back
   const buildProductPayload = (product) => {
-    const { customOptions, productCustomOptions, category, categories, linkedCategories, ...payload } =
-      product;
+    const {
+      customOptions,
+      productCustomOptions,
+      category,
+      categories,
+      linkedCategories,
+      ...payload
+    } = product;
 
     return payload;
   };
 
   const handleSaveChanges = useCallback(async () => {
-    if (!product.name)
+    if (!canSave) return;
+
+    if (!product.name) {
       return showAlert(
         "Por favor completar el campo NOMBRE del producto",
         "warning",
       );
-    if (!product.price)
+    }
+
+    if (!product.price) {
       return showAlert(
         "Por favor completar el campo PRECIO del producto",
         "warning",
       );
-    if (!product.categoryId)
+    }
+
+    if (!product.categoryId) {
       return showAlert(
         "Por favor completar el campo CATEGORIA del producto",
         "warning",
       );
+    }
+
     setLoading(true);
 
     try {
@@ -173,11 +200,25 @@ export const ModalEditProduct = ({
     } finally {
       setLoading(false);
     }
-  }, [product, resetProduct]);
+  }, [
+    product,
+    resetProduct,
+    canSave,
+    isEditing,
+    updateProduct,
+    addProduct,
+    showAlert,
+  ]);
 
   useEffect(() => {
     if (show && userState?.user?.id) {
-      getAllCustomOptions(userState.user.id);
+      getAllCustomOptions(restaurantId).catch((error) =>
+        showAlert(
+          error?.message || "No se pudieron cargar las personalizaciones",
+          "error",
+        ),
+      );
+
       if (isEditing && showProduct) {
         setProduct({
           ...initialUpdateProductState,
@@ -188,18 +229,19 @@ export const ModalEditProduct = ({
           customOptions: [],
           productCustomOptions: [],
         });
+
         setCustomOptions(showProduct?.productCustomOptions || []);
         setImagePreview(showProduct?.image);
       } else {
         if (userState?.user?.id) {
           setProduct({
             ...initialCreateProductState,
-            userId: userState?.user?.id,
+            userId: restaurantId,
           });
         }
       }
     }
-  }, [show, isEditing, showProduct, userState.user.id, getAllCustomOptions]);
+  }, [show, isEditing, showProduct, restaurantId, getAllCustomOptions]);
 
   if (loading) return <LoadingComponent message={"Guardando cambios..."} />;
 
@@ -374,7 +416,7 @@ export const ModalEditProduct = ({
 
       <DialogActions sx={{ px: 3, py: 2 }}>
         {/* BOTÓN PARA ELIMINAR PRODUCTO (DEV) */}
-        {isEditing && (
+        {isEditing && canDelete && (
           <Button
             size="small"
             onClick={() => handleDeleteProduct(product)}
@@ -398,6 +440,7 @@ export const ModalEditProduct = ({
           <Button
             size="medium"
             onClick={handleSaveChanges}
+            disabled={!canSave}
             variant="contained"
             sx={submitButtonStyle}
           >

@@ -411,13 +411,13 @@ test(
         false,
       );
       assert.equal(await page.evaluate(() => "userNumber" in window.__payload), false);
-      assert.equal(await page.evaluate(() => window.__payload.orderType), "ESPERA EN LOCAL");
+      assert.equal(await page.evaluate(() => window.__payload.orderType), "PARA LLEVAR");
       assert.equal(await page.evaluate(() => window.__payload.clientName), "CREADO DESDE EL TOTEM");
       assert.equal(await page.evaluate(() => window.__payload.cuit), "");
       await page.evaluate(() => window.__approve());
       await page.getByRole("button", { name: "Verificar estado" }).click();
-      await page.getByText("PEDIDO #L-02", { exact: true }).waitFor();
-      await page.getByText(/No pudimos imprimir el ticket/).waitFor();
+      await page.getByText("PEDIDO L - #02", { exact: true }).waitFor();
+      await page.getByText(/no pudimos imprimir el ticket/i).waitFor();
       assert.equal(await page.evaluate(() => window.__prints), 1);
       await page.screenshot({
         path: path.join(output, `totem-success-${viewport.width}.png`),

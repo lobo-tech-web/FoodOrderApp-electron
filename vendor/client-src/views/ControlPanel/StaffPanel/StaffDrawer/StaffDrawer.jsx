@@ -24,6 +24,8 @@ import {
   ReceiptLong as ReceiptLongIcon,
   PeopleAlt as PeopleAltIcon,
   Moped as MopedIcon,
+  RequestQuote as RequestQuoteIcon,
+  History as HistoryIcon,
   Logout as LogoutIcon,
   ExpandLess as ExpandLessIcon,
   ExpandMore as ExpandMoreIcon,
@@ -36,7 +38,7 @@ import lobotechLogo from "@/assets/main/lobotech-drawer.png";
 
 // ---- COMPONENTS ----
 import { ThemeToggle } from "@/components/ThemeToggle/ThemeToggle.jsx";
-import { StaffCashDrawer } from "./StaffCashDrawer.jsx";
+import { getStaffNavigation } from "@/utils/staffNavigation.js";
 // --------------------
 
 export const StaffDrawer = ({
@@ -45,24 +47,20 @@ export const StaffDrawer = ({
   setActiveTab,
   onLogout,
   onCloseMobile,
-  cashSession,
-  onCashMovement,
-  onCloseCash,
-  onViewCashHistory,
 }) => {
-  const productsMenuId = useId();
-  const [openProducts, setOpenProducts] = useState(false);
-
-  const handleAction = (tabIndex, keepProductsOpen = false) => {
-    if (!keepProductsOpen) setOpenProducts(false);
+  const menuId = useId();
+  const [openMenu, setOpenMenu] = useState(null);
+  const handleAction = (tabIndex, menu = null) => {
+    if (!getStaffNavigation(user).allowedTabs.includes(tabIndex)) return;
+    setOpenMenu(menu);
     setActiveTab(tabIndex);
-    if (onCloseMobile) onCloseMobile();
+    onCloseMobile?.();
   };
 
   const getEmployeeRole = (role) => {
     if (role === "manager") return "ENCARGADO";
     if (role === "cashier") return "CAJERO";
-    return "COCINERO";
+    return role === "kitchen" ? "COCINERO" : "EMPLEADO";
   };
 
   const getEmployeeIcon = (role) => {
@@ -72,18 +70,85 @@ export const StaffDrawer = ({
   };
 
   const showRoleOptions = () => {
-    const employee = getEmployeeRole(user.staffRole);
-    if (employee === "ENCARGADO") {
-      // MOSTRAR LOS PANELES QUE CORRESPONDAN
-    }
-    if (employee === "CAJERO") {
-      // MOSTRAR LOS PANELES QUE CORRESPONDAN
-    }
-    if (employee === "COCINERO") {
-      // MOSTRAR UNICAMENTE LOS PEDIDOS Y QUE SEAN MODIFICABLES
-      // LOS ESTADOS POR BOTONES
-    }
-    return null;
+    const access = getStaffNavigation(user);
+    if (!access.allowedTabs.length) return [];
+
+    return [
+      {
+        key: "orders",
+        title: access.kitchen ? "Pedidos de hoy" : "Pedidos",
+        icon: <ReceiptLongIcon />,
+        items: [
+          { title: "Listado de pedidos", tab: 1, icon: <ReceiptLongIcon /> },
+          ...(access.manager
+            ? [
+                {
+                  title: "Auditorías de pedidos",
+                  tab: 11,
+                  icon: <ReceiptLongIcon />,
+                },
+              ]
+            : []),
+        ],
+      },
+      ...(access.catalog
+        ? [
+            {
+              key: "products",
+              title: "Carta Digital",
+              icon: <FastfoodIcon />,
+              items: [
+                { title: "Categorías", tab: 2, icon: <CategoryIcon /> },
+                { title: "Productos", tab: 21, icon: <LunchDiningIcon /> },
+                {
+                  title: "Personalizaciones",
+                  tab: 22,
+                  icon: <LocalDiningIcon />,
+                },
+              ],
+            },
+            {
+              key: "loyalty",
+              title: "Fidelización de Clientes",
+              icon: <PeopleAltIcon />,
+              items: [{ tab: 3 }],
+            },
+          ]
+        : []),
+      ...(access.manager
+        ? [
+            {
+              key: "riders",
+              title: "Cadetes",
+              icon: <MopedIcon />,
+              items: [
+                { title: "Mis Cadetes", tab: 4, icon: <MopedIcon /> },
+                {
+                  title: "Cierre de turno",
+                  tab: 41,
+                  icon: <RequestQuoteIcon />,
+                },
+                {
+                  title: "Historial de Cierres",
+                  tab: 42,
+                  icon: <HistoryIcon />,
+                },
+              ],
+            },
+          ]
+        : []),
+    ];
+  };
+
+  const itemSx = {
+    fontFamily: "fontFamily.secondary",
+    borderRadius: 2,
+    mb: 0.5,
+    "&.Mui-selected": {
+      bgcolor: "primary.main",
+      color: "text.terciary",
+      "& .MuiListItemIcon-root": { color: "text.terciary" },
+    },
   };
 
   return (
@@ -215,205 +280,63 @@ export const StaffDrawer = ({
       </Divider>
 
       <List sx={{ px: 1 }}>
-        {/* PEDIDOS */}
-        <ListItemButton
-          selected={activeTab === 1}
-          onClick={() => handleAction(1)}
-          sx={{
-            fontFamily: "fontFamily.secondary",
-            borderRadius: 2,
-            mb: 0.5,
-            "&.Mui-selected": {
-              bgcolor: "primary.main",
-              color: "text.terciary",
-              "& .MuiListItemIcon-root": { color: "text.terciary" },
-            },
-          }}
-        >
-          <ListItemIcon sx={{ minWidth: 40 }}>
-            <ReceiptLongIcon />
-          </ListItemIcon>
-          <ListItemText
-            primary="Pedidos"
-            primaryTypographyProps={{ fontSize: "0.9rem" }}
-          />
-        </ListItemButton>
+        {showRoleOptions().map((menu) => {
+          const expandable = menu.items.length > 1;
+          const expanded = openMenu === menu.key;
+          const id = `${menuId}-${menu.key}`;
 
-        {/* PRODUCTOS */}
-        <Box component="li">
-          <ListItemButton
-            selected={activeTab === 2 || activeTab === 21 || activeTab === 22}
-            onClick={() => setOpenProducts((open) => !open)}
-            aria-expanded={openProducts}
-            aria-controls={openProducts ? productsMenuId : undefined}
-            sx={{
-              fontFamily: "fontFamily.secondary",
-              borderRadius: 2,
-              mb: 0.5,
-              "&.Mui-selected": {
-                bgcolor: "primary.main",
-                color: "text.terciary",
-                "& .MuiListItemIcon-root": { color: "text.terciary" },
-              },
-            }}
-          >
-            <ListItemIcon sx={{ minWidth: 40 }}>
-              <FastfoodIcon />
-            </ListItemIcon>
-            <ListItemText
-              primary="Carta Digital"
-              primaryTypographyProps={{ fontSize: "0.9rem" }}
-            />
-            {openProducts ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-          </ListItemButton>
-
-          {/* COLLAPSE PRODUCTOS */}
-          <Collapse
-            id={productsMenuId}
-            in={openProducts}
-            timeout="auto"
-            unmountOnExit
-          >
-            <List component="div" disablePadding>
-              {/* CATEGORIAS */}
+          return (
+            <Box component="li" key={menu.key} sx={{ mb: 0.5 }}>
               <ListItemButton
-                selected={activeTab === 2}
-                onClick={() => handleAction(2, true)}
-                sx={{
-                  fontFamily: "fontFamily.secondary",
-                  pl: 4,
-                  borderRadius: 2,
-                  mb: 0.5,
-                }}
+                selected={menu.items.some((item) => item.tab === activeTab)}
+                onClick={() =>
+                  expandable
+                    ? setOpenMenu((current) =>
+                        current === menu.key ? null : menu.key,
+                      )
+                    : handleAction(menu.items[0].tab)
+                }
+                aria-expanded={expandable ? expanded : undefined}
+                aria-controls={expandable && expanded ? id : undefined}
+                sx={itemSx}
               >
-                <ListItemIcon sx={{ minWidth: 40 }}>
-                  <CategoryIcon
-                    fontSize="small"
-                    color={activeTab === 2 ? "primary" : "inherit"}
-                  />
-                </ListItemIcon>
+                <ListItemIcon sx={{ minWidth: 40 }}>{menu.icon}</ListItemIcon>
+
                 <ListItemText
-                  primary="Categorías"
-                  primaryTypographyProps={{ fontSize: "0.85rem" }}
+                  primary={menu.title}
+                  primaryTypographyProps={{ fontSize: "0.9rem" }}
                 />
+
+                {expandable &&
+                  (expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />)}
               </ListItemButton>
 
-              {/* PRODUCTOS */}
-              <ListItemButton
-                selected={activeTab === 21}
-                onClick={() => handleAction(21, true)}
-                sx={{
-                  fontFamily: "fontFamily.secondary",
-                  pl: 4,
-                  borderRadius: 2,
-                  mb: 0.5,
-                }}
-              >
-                <ListItemIcon sx={{ minWidth: 40 }}>
-                  <LunchDiningIcon
-                    fontSize="small"
-                    color={activeTab === 21 ? "primary" : "inherit"}
-                  />
-                </ListItemIcon>
-                <ListItemText
-                  primary="Productos"
-                  primaryTypographyProps={{ fontSize: "0.85rem" }}
-                />
-              </ListItemButton>
-
-              {/* PERSONALIZACIÓNES */}
-              <ListItemButton
-                selected={activeTab === 22}
-                onClick={() => handleAction(22, true)}
-                sx={{
-                  fontFamily: "fontFamily.secondary",
-                  pl: 4,
-                  borderRadius: 2,
-                  mb: 0.5,
-                }}
-              >
-                <ListItemIcon sx={{ minWidth: 40 }}>
-                  <LocalDiningIcon
-                    fontSize="small"
-                    color={activeTab === 22 ? "primary" : "inherit"}
-                  />
-                </ListItemIcon>
-                <ListItemText
-                  primary="Personalizaciónes"
-                  primaryTypographyProps={{ fontSize: "0.85rem" }}
-                />
-              </ListItemButton>
-            </List>
-          </Collapse>
-        </Box>
-
-        {/* PUNTOS DE USUARIOS */}
-        <ListItemButton
-          selected={activeTab === 3}
-          onClick={() => handleAction(3)}
-          sx={{
-            fontFamily: "fontFamily.secondary",
-            borderRadius: 2,
-            mb: 0.5,
-            "&.Mui-selected": {
-              bgcolor: "primary.main",
-              color: "text.terciary",
-              "& .MuiListItemIcon-root": { color: "text.terciary" },
-            },
-          }}
-        >
-          <ListItemIcon sx={{ minWidth: 40 }}>
-            <PeopleAltIcon />
-          </ListItemIcon>
-          <ListItemText
-            primary="Fidelización de Clientes"
-            primaryTypographyProps={{ fontSize: "0.9rem" }}
-          />
-        </ListItemButton>
-
-        {/* CADETES */}
-        <ListItemButton
-          selected={activeTab === 4}
-          onClick={() => handleAction(4)}
-          sx={{
-            fontFamily: "fontFamily.secondary",
-            borderRadius: 2,
-            mb: 0.5,
-            "&.Mui-selected": {
-              bgcolor: "primary.main",
-              color: "text.terciary",
-              "& .MuiListItemIcon-root": { color: "text.terciary" },
-            },
-          }}
-        >
-          <ListItemIcon sx={{ minWidth: 40 }}>
-            <MopedIcon />
-          </ListItemIcon>
-          <ListItemText
-            primary="Cadetes"
-            primaryTypographyProps={{ fontSize: "0.9rem" }}
-          />
-        </ListItemButton>
+              {expandable && (
+                <Collapse id={id} in={expanded} timeout="auto" unmountOnExit>
+                  <List component="div" disablePadding>
+                    {menu.items.map((item) => (
+                      <ListItemButton
+                        key={item.tab}
+                        selected={activeTab === item.tab}
+                        onClick={() => handleAction(item.tab, menu.key)}
+                        sx={{ ...itemSx, pl: 4 }}
+                      >
+                        <ListItemIcon sx={{ minWidth: 40 }}>
+                          {item.icon}
+                        </ListItemIcon>
+                        <ListItemText
+                          primary={item.title}
+                          primaryTypographyProps={{ fontSize: "0.85rem" }}
+                        />
+                      </ListItemButton>
+                    ))}
+                  </List>
+                </Collapse>
+              )}
+            </Box>
+          );
+        })}
       </List>
-
-      <Box
-        sx={{
-          px: 1.5,
-          pt: 1,
-        }}
-      >
-        <StaffCashDrawer
-          user={user}
-          cashSession={cashSession}
-          onMovement={onCashMovement}
-          onCloseCash={onCloseCash}
-          onGoToOrders={() => handleAction(1)}
-          onViewHistory={() => {
-            setOpenProducts(false);
-            onViewCashHistory?.();
-          }}
-        />
-      </Box>
 
       {/* SECCIÓN FINAL: LOGOUT */}
       <Box sx={{ p: 2, mt: "auto" }}>

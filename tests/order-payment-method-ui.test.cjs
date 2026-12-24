@@ -89,7 +89,7 @@ test("quick payment editing restricts methods, protects unpaid orders and preser
   }, user);
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/#/control-panel`);
   const panel = page.locator("[data-order-panel]");
-  const edit = panel.getByRole("button", { name: "Cambiar método de pago del pedido 1", exact: true });
+  const edit = panel.getByRole("button", { name: "Cambiar método de pago del pedido #1", exact: true });
   await edit.waitFor();
   assert.equal(await panel.getByRole("button", { name: /Cambiar método de pago del pedido/ }).count(), 1);
   await edit.click();

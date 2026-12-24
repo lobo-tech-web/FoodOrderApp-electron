@@ -10,7 +10,7 @@ import {
 // ---------------------
 
 // ---- Utils ----
-import { getOrderDisplayNumber } from "@/utils/orderReference.js";
+import { formatOrderReference } from "@/utils/orderReference.js";
 // ---------------
 
 const DEMO_ORDERS = [
@@ -135,7 +135,7 @@ const OrderColumn = ({ title, icon, color, orders, emptyText }) => (
                   overflowWrap: "anywhere",
                 }}
               >
-                {getOrderDisplayNumber(order)}
+                {formatOrderReference(order)}
               </Typography>
             </Paper>
           ))}

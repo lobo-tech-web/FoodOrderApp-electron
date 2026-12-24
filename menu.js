@@ -72,7 +72,7 @@ const setMainMenu = (
         },
         { type: 'separator' },
         {
-          label: 'Trabajar sin conexion',
+          label: 'Trabajar sin conexión',
           type: 'checkbox',
           checked: forcedOffline,
           accelerator: 'CmdOrCtrl+Shift+O',
@@ -102,10 +102,10 @@ const setMainMenu = (
       ],
     },
     {
-      label: 'Aplicacion',
+      label: 'Aplicación',
       submenu: [
         {
-          label: `Version ${app.getVersion()}`,
+          label: `Versión ${app.getVersion()}`,
           enabled: false,
         },
         {
@@ -114,8 +114,12 @@ const setMainMenu = (
         },
         { type: 'separator' },
         {
-          label: 'Buscar actualizaciones',
+          label: 'Buscar actualizaciónes',
           click: onCheckForUpdates,
+        },
+        {
+          label: 'Novedades de esta versión',
+          click: () => mainWindow.webContents.send('changelog:open'),
         },
         { type: 'separator' },
         {

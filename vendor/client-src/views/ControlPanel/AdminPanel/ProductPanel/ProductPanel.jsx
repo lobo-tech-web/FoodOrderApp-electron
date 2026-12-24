@@ -273,7 +273,6 @@ export const ProductPanel = ({ user }) => {
                       cursor: "pointer",
                       "&:hover": {
                         bgcolor: "action.hover",
-                        transform: "scale(1.002)",
                         boxShadow: 2,
                       },
                     }}

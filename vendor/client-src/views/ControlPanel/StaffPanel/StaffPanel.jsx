@@ -8,7 +8,6 @@ import {
   CssBaseline,
   Drawer,
   IconButton,
-  Paper,
   Toolbar,
   Typography,
   ThemeProvider,
@@ -32,10 +31,15 @@ import { useOrders } from "@/context/Orders.jsx";
 import { LoadingComponent } from "@/components/LoadingComponent/LoadingComponent.jsx";
 import { StaffDrawer } from "./StaffDrawer/StaffDrawer.jsx";
 import { CashRegisterGate } from "./CashRegisterGate/CashRegisterGate.jsx";
-import { CashMovementModal } from "./CashMovementModal/CashMovementModal.jsx";
-import { CashCloseModal } from "./CashCloseModal/CashCloseModal.jsx";
 import { StaffOrderPanel } from "./StaffOrderPanel/StaffOrderPanel.jsx";
-import { CashRegisterHistoryPanel } from "./CashRegisterHistoryPanel/CashRegisterHistoryPanel.jsx";
+import { StaffOrderAuditPanel } from "./StaffOrderAuditPanel/StaffOrderAuditPanel.jsx";
+import { getStaffNavigation } from "@/utils/staffNavigation.js";
+import { canStaffUse } from "@/utils/staffPanelPermissions.js";
+import { StaffProductsPanel } from "./StaffProductsPanel/StaffProductsPanel.jsx";
+import { StaffCategoriesPanel } from "./StaffCategoriesPanel/StaffCategoriesPanel.jsx";
+import { StaffCustomOptionsPanel } from "./StaffCustomOptionsPanel/StaffCustomOptionsPanel.jsx";
+import { StaffClientsPanel } from "./StaffClientsPanel/StaffClientsPanel.jsx";
+import { StaffRidersPanel } from "./StaffRidersPanel/StaffRidersPanel.jsx";
 // --------------------
 
 // ---- STYLES ----
@@ -43,12 +47,14 @@ const drawerWidth = 260;
 
 const STAFF_PANEL_TITLES = {
   1: "PEDIDOS",
+  11: "AUDITORÍAS DE PEDIDOS",
   2: "CATEGORÍAS",
   21: "PRODUCTOS",
   22: "PERSONALIZACIONES",
   3: "FIDELIZACIÓN DE CLIENTES",
   4: "CADETES",
-  5: "REGISTRO DE CAJAS",
+  41: "CIERRE DE TURNO DE CADETES",
+  42: "HISTORIAL DE CIERRES DE CADETES",
 };
 // ----------------
 
@@ -56,42 +62,6 @@ const getStoredSessionToken = () => {
   return (
     window.secureStorage?.getItem?.("token") ||
     window.localStorage.getItem("token")
-  );
-};
-
-const PlaceholderSection = ({ title, description }) => {
-  return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: 3,
-        borderRadius: 3,
-        border: "1px solid",
-        borderColor: "divider",
-        bgcolor: "background.paper",
-      }}
-    >
-      <Typography
-        variant="h6"
-        sx={{
-          fontFamily: "fontFamily.primary",
-          fontWeight: "bold",
-          color: "text.primary",
-        }}
-      >
-        {title}
-      </Typography>
-
-      <Typography
-        sx={{
-          mt: 1,
-          fontFamily: "fontFamily.secondary",
-          color: "text.secondary",
-        }}
-      >
-        {description}
-      </Typography>
-    </Paper>
   );
 };
 
@@ -114,12 +84,13 @@ export const StaffPanel = () => {
   const { getRidersByRestaurant } = useOrders();
 
   const staffUser = userState.user;
+  const navigation = getStaffNavigation(staffUser);
+  const visibleTab = navigation.allowedTabs.includes(activeTab)
+    ? activeTab
+    : navigation.allowedTabs[0];
 
   const [selectedCashRegisterId, setSelectedCashRegisterId] = useState(null);
-  const [cashRefreshKey, setCashRefreshKey] = useState(0);
   const [cashSession, setCashSession] = useState(null);
-  const [cashMovementDialog, setCashMovementDialog] = useState(false);
-  const [cashCloseDialogOpen, setCashCloseDialogOpen] = useState(false);
 
   const initialLoadKeyRef = useRef("");
 
@@ -149,7 +120,8 @@ export const StaffPanel = () => {
       return;
     }
 
-    const staffLoadKey = `${staffUser.id || ""}:${staffUser.restaurantId || ""}`;
+    const staffLoadKey = `${staffUser.id || ""}:${staffUser.restaurantId || ""}:${staffUser.staffRole || ""}`;
+
     if (initialLoadKeyRef.current === staffLoadKey) return;
     initialLoadKeyRef.current = staffLoadKey;
 
@@ -157,9 +129,15 @@ export const StaffPanel = () => {
       setLoading(true);
       try {
         await Promise.all([
-          getAllProducts(staffUser?.restaurantId),
-          getAllCategorys(staffUser?.restaurantId),
-          getRidersByRestaurant(staffUser?.restaurantId),
+          ...(canStaffUse(staffUser, "products")
+            ? [getAllProducts(staffUser.restaurantId)]
+            : []),
+          ...(canStaffUse(staffUser, "categories")
+            ? [getAllCategorys(staffUser.restaurantId)]
+            : []),
+          ...(getStaffNavigation(staffUser).manager
+            ? [getRidersByRestaurant(staffUser.restaurantId)]
+            : []),
         ]);
       } catch (error) {
         console.error("Error al obtener productos y categorías:", error);
@@ -174,6 +152,7 @@ export const StaffPanel = () => {
     staffUser?.id,
     staffUser?.role,
     staffUser?.restaurantId,
+    staffUser?.staffRole,
     getAllProducts,
     getAllCategorys,
     getRidersByRestaurant,
@@ -185,8 +164,8 @@ export const StaffPanel = () => {
   };
 
   const panelTitle = useMemo(() => {
-    return STAFF_PANEL_TITLES[activeTab] || "PANEL DEL LOCAL";
-  }, [activeTab]);
+    return STAFF_PANEL_TITLES[visibleTab] || "PANEL DEL LOCAL";
+  }, [visibleTab]);
 
   if (!staffUser?.id || staffUser.role !== "staff") return null;
 
@@ -254,23 +233,10 @@ export const StaffPanel = () => {
           >
             <StaffDrawer
               user={staffUser}
-              activeTab={activeTab}
+              activeTab={visibleTab}
               setActiveTab={setActiveTab}
               onLogout={handleLogout}
               onCloseMobile={() => setMobileOpen(false)}
-              cashSession={cashSession}
-              onCashMovement={() => {
-                setMobileOpen(false);
-                setCashMovementDialog(true);
-              }}
-              onCloseCash={() => {
-                setMobileOpen(false);
-                setCashCloseDialogOpen(true);
-              }}
-              onViewCashHistory={() => {
-                setActiveTab(5);
-                setMobileOpen(false);
-              }}
             />
           </Drawer>
 
@@ -291,13 +257,9 @@ export const StaffPanel = () => {
           >
             <StaffDrawer
               user={staffUser}
-              activeTab={activeTab}
+              activeTab={visibleTab}
               setActiveTab={setActiveTab}
               onLogout={handleLogout}
-              cashSession={cashSession}
-              onCashMovement={() => setCashMovementDialog(true)}
-              onCloseCash={() => setCashCloseDialogOpen(true)}
-              onViewCashHistory={() => setActiveTab(5)}
             />
           </Drawer>
         </Box>
@@ -323,13 +285,12 @@ export const StaffPanel = () => {
               setSelectedCashRegisterId(cashRegisterId || null);
             }}
             onCashSessionChange={handleCashSessionChange}
-            showPrompt={activeTab === 1}
+            showPrompt={visibleTab === 1}
             showAlert={showAlert}
-            refreshKey={cashRefreshKey}
             variant="compact"
           />
 
-          {activeTab === 1 && (
+          {visibleTab === 1 && (
             <StaffOrderPanel
               user={staffUser}
               showAlert={showAlert}
@@ -337,74 +298,26 @@ export const StaffPanel = () => {
               cashRegisterId={selectedCashRegisterId}
             />
           )}
-
-          {activeTab === 2 && (
-            <PlaceholderSection
-              title="Categorías"
-              description="Más adelante agregamos la visualización limitada de categorías para empleados."
-            />
-          )}
-
-          {activeTab === 21 && (
-            <PlaceholderSection
-              title="Productos"
-              description="Más adelante agregamos la visualización limitada de productos para empleados."
-            />
-          )}
-
-          {activeTab === 22 && (
-            <PlaceholderSection
-              title="Personalizaciones"
-              description="Más adelante agregamos la visualización de opciones personalizadas."
-            />
-          )}
-
-          {activeTab === 3 && (
-            <PlaceholderSection
-              title="Fidelización de clientes"
-              description="Más adelante agregamos puntos y clientes del local."
-            />
-          )}
-
-          {activeTab === 4 && (
-            <PlaceholderSection
-              title="Cadetes"
-              description="Más adelante agregamos la gestión de cadetes para empleados habilitados."
-            />
-          )}
-
-          {activeTab === 5 && (
-            <CashRegisterHistoryPanel
+          {visibleTab === 11 && <StaffOrderAuditPanel user={staffUser} />}
+          {visibleTab === 2 && <StaffCategoriesPanel user={staffUser} />}
+          {visibleTab === 21 && <StaffProductsPanel user={staffUser} />}
+          {visibleTab === 22 && <StaffCustomOptionsPanel user={staffUser} />}
+          {visibleTab === 3 && <StaffClientsPanel user={staffUser} />}
+          {[4, 41, 42].includes(visibleTab) && (
+            <StaffRidersPanel
+              key={visibleTab}
               user={staffUser}
-              showAlert={showAlert}
-              refreshKey={cashRefreshKey}
+              view={
+                visibleTab === 41
+                  ? "pending"
+                  : visibleTab === 42
+                    ? "history"
+                    : "riders"
+              }
             />
           )}
         </Box>
 
-        <CashMovementModal
-          open={cashMovementDialog}
-          user={staffUser}
-          cashSession={cashSession}
-          showAlert={showAlert}
-          onClose={() => setCashMovementDialog(false)}
-          onMovementCreated={() => {
-            setCashRefreshKey((prev) => prev + 1);
-          }}
-        />
-
-        <CashCloseModal
-          open={cashCloseDialogOpen}
-          user={staffUser}
-          cashSession={cashSession}
-          showAlert={showAlert}
-          onClose={() => setCashCloseDialogOpen(false)}
-          onClosed={() => {
-            setCashCloseDialogOpen(false);
-            handleCashSessionChange(null);
-            setCashRefreshKey((prev) => prev + 1);
-          }}
-        />
         {AlertComponent}
       </Box>
     </ThemeProvider>

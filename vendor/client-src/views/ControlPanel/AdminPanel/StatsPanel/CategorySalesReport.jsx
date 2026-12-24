@@ -156,28 +156,26 @@ export const CategorySalesReport = ({
   if (!selectedReport) {
     return (
       <Paper sx={{ p: 2, width: "100%", bgcolor: "background.main" }}>
-        {!refreshing && (
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <Tooltip title="Actualizar ventas">
-              <Box component="span">
-                <IconButton
-                  aria-label="Actualizar ventas"
-                  onClick={handleRefresh}
-                  disabled={refreshing || typeof handleRefresh !== "function"}
-                  sx={{ color: "primary.main" }}
-                >
-                  <RefreshIcon fontSize="medium" />
-                </IconButton>
-              </Box>
-            </Tooltip>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <Tooltip title="Actualizar ventas">
+            <Box component="span">
+              <IconButton
+                aria-label="Actualizar ventas"
+                onClick={handleRefresh}
+                disabled={refreshing || typeof handleRefresh !== "function"}
+                sx={{ color: "primary.main" }}
+              >
+                <RefreshIcon fontSize="medium" />
+              </IconButton>
+            </Box>
+          </Tooltip>
 
-            <Typography
-              sx={{ fontFamily: "fontFamily.primary", fontSize: "1.2rem" }}
-            >
-              REPORTE DE VENTAS POR CATEGORIA
-            </Typography>
-          </Box>
-        )}
+          <Typography
+            sx={{ fontFamily: "fontFamily.primary", fontSize: "1.2rem" }}
+          >
+            REPORTE DE VENTAS POR CATEGORIA
+          </Typography>
+        </Box>
 
         <Typography
           sx={{ py: 3, textAlign: "center", fontFamily: "fontFamily.primary" }}

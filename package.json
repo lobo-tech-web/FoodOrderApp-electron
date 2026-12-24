@@ -1,6 +1,6 @@
 {
   "name": "foodorderapp-admin-electron",
-  "version": "1.6.12",
+  "version": "1.6.13",
   "description": "FoodOrderApp desktop administration and local ordering application",
   "main": "main.js",
   "scripts": {
@@ -44,6 +44,8 @@
       "totem-manager.js",
       "totem-appearance.js",
       "updater.js",
+      "changelog-manager.js",
+      "changelog.json",
       "build/icon.ico",
       "package.json"
     ],

@@ -58,6 +58,7 @@ export default {
     },
   },
   server: {
+    watch: { ignored: ['**/release/**', '**/test-artifacts/**', '**/.cache/**'] },
     fs: {
       allow: [__dirname],
     },

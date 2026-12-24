@@ -14,6 +14,10 @@ const {
 
 const fs = require('fs');
 const path = require('path');
+const { createChangelogManager } = require('./changelog-manager.js');
+
+let changelogManager;
+
 const { pathToFileURL } = require('url');
 const { setMainMenu } = require('./menu.js');
 const {
@@ -531,6 +535,17 @@ ipcMain.handle('updates:install', (event) => {
   return installDownloadedUpdate();
 });
 
+ipcMain.handle('changelog:get', (event) => {
+  if (!isAuthorizedAdminEvent(event)) return null;
+  return changelogManager?.getCurrent() || null;
+});
+
+ipcMain.handle('changelog:seen', (event) => {
+  if (!isAuthorizedAdminEvent(event)) return { ok: false };
+  try { return changelogManager?.markSeen() || { ok: false }; }
+  catch { return { ok: false }; }
+});
+
 ipcMain.handle('offline-mode:set-status', (event, payload = {}) => {
   if (!isAuthorizedAdminEvent(event)) {
     return { updated: false, reason: 'unauthorized' };
@@ -833,6 +848,8 @@ const createWindow = async () => {
 };
 
 app.whenReady().then(async () => {
+  changelogManager = createChangelogManager(app);
+
   const rendererSessions = [
     session.defaultSession,
     session.fromPartition("persist:lobotech-totem"),

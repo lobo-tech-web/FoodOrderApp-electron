@@ -126,7 +126,7 @@ test("guest and identified checkout show payment options and both order identifi
     }
     await (scenario === "guest-cash" ? counter : point).click();
     await page.getByText(scenario === "guest-cash" ? "Pedido creado con pago pendiente" : "Pedido creado exitosamente", { exact: true }).waitFor();
-    await page.getByText("PEDIDO #L-02", { exact: true }).waitFor();
+    await page.getByText("PEDIDO L - #02", { exact: true }).waitFor();
     await page.getByText("ID del pedido: #987", { exact: true }).waitFor();
     assert.equal(await page.evaluate(() => window.__payload.paymentMethod), scenario === "guest-cash" ? "EFECTIVO" : "MERCADO PAGO");
     assert.equal(await page.evaluate(() => window.__payload.clientName), identified ? "Cliente identificado" : "CREADO DESDE EL TOTEM");

@@ -16,15 +16,21 @@ test('Staff muestra encabezado, resumen de estados y filtra entregas con iconos'
     import { ThemeProvider } from '@mui/material';
     import { AdminDesktopProviders } from '/src/providers/AdminDesktopProviders.jsx';
     import { useLobotechThemeContext } from '/vendor/client-src/context/lobotechThemeContext.js';
+    import { StaffDrawer } from '/vendor/client-src/views/ControlPanel/StaffPanel/StaffDrawer/StaffDrawer.jsx';
     import { StaffOrderPanel } from '/vendor/client-src/views/ControlPanel/StaffPanel/StaffOrderPanel/StaffOrderPanel.jsx';
     import { OrderTableFilters } from '/vendor/client-src/views/ControlPanel/AdminPanel/OrderPanel/OrderTableFilters/OrderTableFilters.jsx';
     function App() {
       const [status, setStatus] = useState([]);
       const [type, setType] = useState('TODOS');
       const { lobotechTheme } = useLobotechThemeContext();
-      const user = JSON.parse(localStorage.getItem('user'));
+      const [staffRole, setStaffRole] = useState('cashier');
+      const [activeTab, setActiveTab] = useState(1);
+      window.setStaffRole = setStaffRole;
+      const user = {...JSON.parse(localStorage.getItem('user')), staffRole};
       return <ThemeProvider theme={lobotechTheme}>
-        {location.pathname.includes('admin')
+        {location.pathname.includes('drawer')
+          ? <StaffDrawer user={user} activeTab={activeTab} setActiveTab={setActiveTab} onLogout={() => {}} />
+          : location.pathname.includes('admin')
           ? <OrderTableFilters statusFilter={status} orderTypeFilter={type} statusCounts={{}} orderTypeCounts={{}}
               totalFilteredOrders={0} onStatusChange={setStatus} onOrderTypeChange={setType}
               onClearFilters={() => {setStatus([]);setType('TODOS');}} />
@@ -40,7 +46,7 @@ test('Staff muestra encabezado, resumen de estados y filtra entregas con iconos'
     resolveId(id) { if (id === '/__staff-filters.jsx') return virtual; },
     load(id) { if (id === virtual) return harness; },
     configureServer(vite) {
-      for (const endpoint of ['/__staff-filters-test', '/__admin-filters-test']) vite.middlewares.use(endpoint, async (_req, res) => {
+      for (const endpoint of ['/__staff-filters-test', '/__admin-filters-test', '/__staff-drawer-test']) vite.middlewares.use(endpoint, async (_req, res) => {
         res.setHeader('Content-Type', 'text/html');
         res.end(await vite.transformIndexHtml(endpoint, '<div id="root"></div><script type="module" src="/__staff-filters.jsx"></script>'));
       });
@@ -145,6 +151,39 @@ test('Staff muestra encabezado, resumen de estados y filtra entregas con iconos'
   assert.equal(await clear.isVisible(), true);
   fs.mkdirSync('test-artifacts/staff-order-filters', { recursive: true });
   await page.screenshot({ path: 'test-artifacts/staff-order-filters/staff-filters.png', fullPage: true, animations: 'disabled' });
+  await page.evaluate(() => window.setStaffRole('kitchen'));
+  await panel.getByText('PEDIDOS DE HOY', { exact: true }).waitFor();
+  assert.equal(await period.isDisabled(), true);
+  assert.equal(await period.innerText(), 'Hoy');
+  await page.goto(`${base}/__staff-drawer-test`);
+  await page.setViewportSize({ width: 1024, height: 900 });
+  for (const role of ['kitchen', 'cashier', 'manager']) {
+    await page.evaluate(role => window.setStaffRole(role), role);
+    await page.getByText(role === 'kitchen' ? 'COCINERO' : role === 'cashier' ? 'CAJERO' : 'ENCARGADO', {exact:true}).waitFor();
+    assert.equal(await page.getByRole('button', {name:'Carta Digital',exact:true}).count(), role === 'kitchen' ? 0 : 1);
+    assert.equal(await page.getByRole('button', {name:'Fidelización de Clientes',exact:true}).count(), role === 'kitchen' ? 0 : 1);
+    assert.equal(await page.getByRole('button', {name:'Cadetes',exact:true}).count(), role === 'manager' ? 1 : 0);
+    assert.equal(await page.getByRole('button', {name:/^(Mi negocio|Caja|Empleados|Estadísticas)$/i}).count(), 0);
+    if (role === 'manager') {
+      const ordersMenu = page.getByRole('button', {name:'Pedidos',exact:true});
+      await ordersMenu.click();
+      await page.getByRole('button', {name:'Auditorías de pedidos',exact:true}).waitFor();
+      await page.getByRole('button', {name:'Carta Digital',exact:true}).click();
+      assert.equal(await ordersMenu.getAttribute('aria-expanded'), 'false');
+      await page.getByRole('button', {name:'Productos',exact:true}).click();
+      await page.getByRole('button', {name:'Categorías',exact:true}).waitFor();
+      const ridersMenu = page.getByRole('button', {name:'Cadetes',exact:true});
+      await ridersMenu.click();
+      assert.equal(await page.getByRole('button', {name:'Carta Digital',exact:true}).getAttribute('aria-expanded'), 'false');
+      await page.getByRole('button', {name:'Mis Cadetes',exact:true}).waitFor();
+      await page.getByRole('button', {name:'Cierre de turno',exact:true}).click();
+      assert.equal(await ridersMenu.getAttribute('aria-expanded'), 'true');
+      await page.getByRole('button', {name:'Historial de Cierres',exact:true}).click();
+      assert.match(await page.getByRole('button', {name:'Historial de Cierres',exact:true}).getAttribute('class'), /Mui-selected/);
+      await ordersMenu.click();
+      assert.equal(await ridersMenu.getAttribute('aria-expanded'), 'false');
+    }
+  }
   await page.goto(`${base}/__admin-filters-test`);
   await page.getByText('FILTROS DE PEDIDOS', { exact: true }).waitFor();
   assert.equal(await page.getByRole('combobox', { name: 'Tipo de entrega' }).count(), 1);

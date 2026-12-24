@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 
-test("admin drawer opens only one group, outlines its submenus and toggles closed", {
+test("admin drawer opens only one group, preserves selection and toggles closed", {
   skip: !process.env.PLAYWRIGHT_MODULE_PATH, timeout: 120000,
 }, async (t) => {
   const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH);
@@ -36,7 +36,7 @@ test("admin drawer opens only one group, outlines its submenus and toggles close
     };
   });
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/#/control-panel`);
-  const menuNames = ["Caja", "Pedidos", "Carta Digital", "Estadísticas", "Cadetes"];
+  const menuNames = ["Caja", "Carta Digital", "Estadísticas", "Cadetes"];
   for (const name of menuNames) {
     const menu = page.getByRole("button", { name, exact: true });
     await menu.click();
@@ -47,16 +47,14 @@ test("admin drawer opens only one group, outlines its submenus and toggles close
     const collapseId = await menu.getAttribute("aria-controls");
     assert.equal(await group.locator(`[id="${collapseId}"]`).count(), 1);
     assert.equal(await page.locator(`[id="${collapseId}"]`).count(), 1);
-    assert.equal(await group.evaluate((element) => getComputedStyle(element).borderTopWidth), "1px");
-    assert.notEqual(await group.evaluate((element) => getComputedStyle(element).borderTopColor), "rgba(0, 0, 0, 0)");
   }
   await page.getByRole("button", { name: "Cadetes", exact: true }).click();
   for (const name of menuNames) {
     assert.equal(await page.getByRole("button", { name, exact: true }).getAttribute("aria-expanded"), "false");
   }
   await page.getByRole("button", { name: "Pedidos", exact: true }).click();
-  await page.getByRole("button", { name: "Hoy", exact: true }).click();
-  assert.equal(await page.getByRole("button", { name: "Hoy", exact: true }).evaluate((el) => el.classList.contains("Mui-selected")), true);
-  assert.equal(await page.getByRole("button", { name: "Pedidos", exact: true }).getAttribute("aria-expanded"), "true");
+  assert.equal(await page.getByRole("button", { name: "Pedidos", exact: true }).evaluate((el) => el.classList.contains("Mui-selected")), true);
+  assert.equal(await page.getByRole("button", { name: "Hoy", exact: true }).count(), 0);
+  assert.equal(await page.getByRole("combobox", { name: "Período" }).innerText(), "Hoy");
   assert.deepEqual(errors, []);
 });

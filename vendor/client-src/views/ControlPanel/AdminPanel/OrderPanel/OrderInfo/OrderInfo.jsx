@@ -26,7 +26,8 @@ import {
 import { formatCurrency } from "@/utils/orderCalculations.js";
 import { getStatusOption } from "@/utils/components/StatusUtils.jsx";
 import {
-  getOrderDisplayNumber,
+  formatOrderReference,
+  getOfflineOrderReference,
   hasProvisionalOrderNumber,
 } from "@/utils/orderReference.js";
 // ---------------
@@ -89,16 +90,13 @@ export const OrderInfo = ({
     (selectedOrder) => selectedOrder.id === order.id,
   );
 
-  const displayID = getOrderDisplayNumber(order, {
+  const displayID = formatOrderReference(order, {
     fallback: totalInList - globalIndex,
   });
 
-  const localDisplayID =
-    order.clientOfflineOrderNumber &&
-    order.dailyOrderNumber &&
-    Number(order.clientOfflineOrderNumber) !== Number(order.dailyOrderNumber)
-      ? order.clientOfflineOrderNumber
-      : null;
+  const localDisplayID = order.deliveryReference
+    ? getOfflineOrderReference(order)
+    : null;
 
   const formatPaidAt = (value) => {
     if (!value) return null;
@@ -186,6 +184,20 @@ export const OrderInfo = ({
             gap: 0.25,
           }}
         >
+          {localDisplayID && (
+            <Typography
+              variant="caption"
+              sx={{
+                fontFamily: "fontFamily.secondary",
+                fontSize: "0.75rem",
+                color: "primary.main",
+                fontWeight: 800,
+              }}
+            >
+              Ticket original: {localDisplayID}
+            </Typography>
+          )}
+
           <Typography
             variant="subtitle2"
             sx={{
@@ -214,20 +226,6 @@ export const OrderInfo = ({
             </Typography>
           )}
 
-          {localDisplayID && (
-            <Typography
-              variant="caption"
-              sx={{
-                fontFamily: "fontFamily.secondary",
-                fontSize: "0.65rem",
-                color: "warning.main",
-                fontWeight: 800,
-              }}
-            >
-              Local #{localDisplayID}
-            </Typography>
-          )}
-
           <Typography
             variant="caption"
             sx={{
@@ -242,6 +240,12 @@ export const OrderInfo = ({
           >
             ID: {order.id}
           </Typography>
+
+          {order.createdByNameSnapshot && order.clientOfflineOrderNumber && (
+            <Typography variant="caption" color="text.primary">
+              Creado por: {order.createdByNameSnapshot}
+            </Typography>
+          )}
         </Box>
       </TableCell>
 

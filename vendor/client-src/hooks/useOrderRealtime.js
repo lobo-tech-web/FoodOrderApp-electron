@@ -12,10 +12,12 @@ export const useOrderRealtime = ({ restaurantId }) => {
   const [changes, setChanges] = useState(new Map());
   const [notificationVersion, setNotificationVersion] = useState(0);
   const seen = useRef(new Set());
+
   const notify = useCallback((key) => {
     setChanges(current => new Map(current).set(key, Date.now()));
     setNotificationVersion(current => current + 1);
   }, []);
+
   const acknowledgeUpdates = useCallback((startedAt) => {
     // Preserve events received while the HTTP snapshot was being fetched.
     setChanges(current => new Map([...current].filter(([, time]) => time >= startedAt)));
@@ -30,12 +32,13 @@ export const useOrderRealtime = ({ restaurantId }) => {
     let disposed = false;
 
     const base = import.meta.env.VITE_ORDERS_SOCKET_URL || new URL(import.meta.env.VITE_API_URL, window.location.href).origin;
+
     const socket = io(base, {
       path: import.meta.env.VITE_ORDERS_SOCKET_PATH || "/socket.io",
       autoConnect: false,
       transports: ["websocket", "polling"],
       tryAllTransports: true,
-      auth: callback => callback({ token: (window.secureStorage || window.localStorage).getItem("token") }),
+      auth: callback => callback({ token: window.secureStorage?.getItem?.("token") || window.localStorage.getItem("token") }),
       reconnectionDelay: 1000,
       reconnectionDelayMax: 15000,
     });

@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function fixture(files = new Map()) {
+function fixture(files = new Map(), version = '1.6.10') {
   const updater = new EventEmitter();
   let checks = 0, installs = 0;
   updater.setFeedURL = () => {};
@@ -18,7 +18,7 @@ function fixture(files = new Map()) {
     module, process: { execPath: 'C:/app/LobotechApp.exe' },
     setTimeout: (callback) => timers.push(callback), setInterval: () => {},
     require: (name) => ({
-      electron: { app: { isPackaged: true, getVersion: () => '1.6.10', getPath: () => '/test' }, dialog: {} },
+      electron: { app: { isPackaged: true, getVersion: () => version, getPath: () => '/test' }, dialog: {} },
       'electron-updater': { autoUpdater: updater }, path,
       fs: { appendFileSync: () => {}, readFileSync: (file) => {
         if (!files.has(file)) throw new Error('missing'); return files.get(file);
@@ -141,4 +141,67 @@ test('download events for the running version are ignored', () => {
   f.updater.emit('update-downloaded', { version: 'v1.6.10' });
   assert.equal(readyMessages(f).length, 0);
   assert.equal(f.api.installDownloadedUpdate().reason, 'not-ready');
+});
+
+test('after installing the offered version, real library version checks reject it on startup and on manual checks', async () => {
+  const { AppUpdater } = require('electron-updater/out/AppUpdater');
+  const installed = fixture(new Map(), '1.6.11');
+  const comparison = {
+    currentVersion: '1.6.11', allowDowngrade: installed.updater.allowDowngrade,
+    isUpdateSupported: () => true, isStagingMatch: async () => true,
+  };
+  installed.updater.check = async () => {
+    const info = { version: '1.6.11' };
+    assert.equal(await AppUpdater.prototype.isUpdateAvailable.call(comparison, info), false);
+    installed.updater.emit('update-not-available', info);
+    return { isUpdateAvailable: false, updateInfo: info };
+  };
+  await installed.timers.shift()();
+  await installed.api.checkForUpdates(installed.window, { manual: true });
+  installed.updater.emit('update-downloaded', { version: '1.6.11' });
+  assert.equal(readyMessages(installed).length, 0);
+  assert.equal(installed.api.installDownloadedUpdate().reason, 'not-ready');
+  assert.equal(await AppUpdater.prototype.isUpdateAvailable.call(comparison, { version: '1.6.10' }), false);
+  assert.equal(await AppUpdater.prototype.isUpdateAvailable.call(comparison, { version: '1.6.12' }), true);
+});
+
+test('real updater installer flow requests NSIS relaunch and quits only after accepting the installation', () => {
+  const { NsisUpdater } = require('electron-updater/out/NsisUpdater');
+  const module = { exports: {} }, scheduled = [], launches = [], events = [];
+  let quits = 0;
+  const filename = require.resolve('electron-updater/out/BaseUpdater');
+  vm.runInNewContext(fs.readFileSync(filename, 'utf8'), {
+    module, exports: module.exports,
+    setImmediate: callback => scheduled.push(callback),
+    require: name => name === './AppUpdater'
+      ? { AppUpdater: class {} }
+      : name === 'electron'
+        ? { autoUpdater: { emit: name => events.push(name) } }
+        : require(name),
+  });
+  const { BaseUpdater } = module.exports;
+  const instance = new BaseUpdater();
+  instance._logger = { info: () => {} };
+  instance.app = { quit: () => { quits++; } };
+  instance.autoRunAppAfterInstall = fixture().updater.autoRunAppAfterInstall;
+  instance.downloadedUpdateHelper = {
+    file: 'C:/test/LobotechApp-Setup-1.6.11.exe', downloadedFileInfo: {}, packageFile: null,
+  };
+  instance.spawnLog = async (file, args) => { launches.push({ file, args }); };
+  instance.doInstall = options => NsisUpdater.prototype.doInstall.call(instance, options);
+  instance.quitAndInstall(false, true);
+  assert.equal(instance.autoRunAppAfterInstall, true);
+  assert.equal(launches.length, 1);
+  assert.ok(launches[0].args.includes('--updated'));
+  assert.ok(launches[0].args.includes('--force-run'));
+  assert.equal(launches[0].args.includes('/S'), false);
+  assert.equal(quits, 0);
+  scheduled.shift()();
+  assert.equal(quits, 1);
+  assert.equal(events[0], 'before-quit-for-update');
+  instance.doInstall = () => false;
+  instance.quitAndInstallCalled = false;
+  instance.quitAndInstall(false, true);
+  assert.equal(scheduled.length, 0);
+  assert.equal(quits, 1);
 });

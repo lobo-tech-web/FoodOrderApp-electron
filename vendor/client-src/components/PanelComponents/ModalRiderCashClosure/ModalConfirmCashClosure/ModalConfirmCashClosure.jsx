@@ -19,6 +19,10 @@ import {
 } from "@mui/icons-material";
 // ---------------------
 
+// ---- Utils ----
+import { formatOrderReference } from "@/utils/orderReference.js";
+// ---------------
+
 export const ModalConfirmCashClosure = ({
   open,
   pendingOrders = [],
@@ -82,8 +86,7 @@ export const ModalConfirmCashClosure = ({
                   textTransform: "uppercase",
                 }}
               >
-                PEDIDO #
-                {order.deliveryReference || order.dailyOrderNumber || order.id}
+                PEDIDO {formatOrderReference(order)}
                 {" · "}
                 {order.clientName}
                 {" · "}

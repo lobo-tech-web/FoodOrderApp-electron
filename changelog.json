@@ -1,0 +1,35 @@
+{
+  "1.6.13": {
+    "title": "Nuevos paneles para empleados y mejoras en pedidos",
+    "sections": [
+      {
+        "title": "Panel de empleados",
+        "items": [
+          "Nuevas pantallas a los paneles con acceso según el rol y los permisos de cada empleado.",
+          "El cocinero consulta los pedidos de hoy",
+          "El cajero accede a pedidos de hoy y del mes, carta digital y fidelización.",
+          "El encargado también puede consultar auditorías y preparar y confirmar cierres diarios de cadetes con los permisos necesarios y una caja abierta.",
+          "Los empleados autorizados pueden editar productos y consultar el historial de puntos de los clientes del local."
+        ]
+      },
+      {
+        "title": "Pedidos y tickets",
+        "items": [
+          "Los pedidos locales y delivery muestran referencias como L - #08 y D - #02.",
+          "Los pedidos sin conexión conservan su número OFF en el panel y en las reimpresiones después de sincronizar."
+        ]
+      },
+      {
+        "title": "Sincronización",
+        "items": ["Se conserva el usuario que creó un pedido sin conexión."]
+      },
+      {
+        "title": "Actualizaciones",
+        "items": [
+          "La instalación requiere tu confirmación y la aplicación se vuelve a abrir al terminar.",
+          "Podés consultar las novedades desde el menú Aplicación."
+        ]
+      }
+    ]
+  }
+}

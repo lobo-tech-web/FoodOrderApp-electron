@@ -26,6 +26,13 @@ if (!isTotemRenderer) {
     setOfflineStatus: (status) => ipcRenderer.invoke('offline-mode:set-status', status),
     setWindowMode: (mode) => ipcRenderer.invoke('window:set-mode', mode),
     installUpdate: () => ipcRenderer.invoke('updates:install'),
+    getChangelog: () => ipcRenderer.invoke('changelog:get'),
+    markChangelogSeen: () => ipcRenderer.invoke('changelog:seen'),
+    onOpenChangelog: (callback) => {
+      const listener = () => callback();
+      ipcRenderer.on('changelog:open', listener);
+      return () => ipcRenderer.removeListener('changelog:open', listener);
+    },
     listPrinters: () => ipcRenderer.invoke('printers:list'),
     getPrinterConfig: () => ipcRenderer.invoke('printers:get-config'),
     savePrinterConfig: (type, deviceName) => ipcRenderer.invoke('printers:save-config', { type, deviceName }),

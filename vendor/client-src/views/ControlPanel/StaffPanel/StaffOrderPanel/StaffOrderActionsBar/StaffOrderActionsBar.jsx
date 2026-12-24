@@ -181,7 +181,7 @@ export const StaffOrderActionsBar = ({
               size="small"
               value={period}
               onChange={(event) => onPeriodChange(event.target.value)}
-              disabled={periodDisabled}
+              disabled={periodDisabled || user?.staffRole === "kitchen"}
               sx={{
                 fontFamily: "fontFamily.secondary",
                 minWidth: 135,
@@ -192,12 +192,14 @@ export const StaffOrderActionsBar = ({
                 Hoy
               </MenuItem>
 
-              <MenuItem
-                value="month"
-                sx={{ fontFamily: "fontFamily.secondary" }}
-              >
-                Este mes
-              </MenuItem>
+              {user?.staffRole !== "kitchen" && (
+                <MenuItem
+                  value="month"
+                  sx={{ fontFamily: "fontFamily.secondary" }}
+                >
+                  Este mes
+                </MenuItem>
+              )}
             </TextField>
           </Stack>
         </Stack>

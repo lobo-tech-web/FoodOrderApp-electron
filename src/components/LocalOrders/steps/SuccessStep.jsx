@@ -7,9 +7,15 @@ import {
 } from "@mui/icons-material";
 // ---------------------
 
+// ---- Utils ----
+import {
+  formatOrderReference,
+  hasProvisionalOrderNumber,
+} from "@/utils/orderReference.js";
+// ---------------
+
 // ---- Styles ----
 import { buttonStyle1 } from "../../styles/buttonStyle.js";
-import { getOrderDisplayNumber, hasProvisionalOrderNumber } from "@/utils/orderReference.js";
 // ----------------
 
 export const SuccessStep = ({ createdOrder, printStatus, onCreateNext }) => (
@@ -65,7 +71,7 @@ export const SuccessStep = ({ createdOrder, printStatus, onCreateNext }) => (
             overflowWrap: "anywhere",
           }}
         >
-          #{getOrderDisplayNumber(createdOrder)}
+          {formatOrderReference(createdOrder)}
         </Typography>
 
         <Typography
@@ -83,7 +89,8 @@ export const SuccessStep = ({ createdOrder, printStatus, onCreateNext }) => (
 
       {hasProvisionalOrderNumber(createdOrder) && (
         <Alert severity="info" sx={{ mt: 2 }}>
-          Número provisorio. La referencia de entrega se asignará al sincronizar el pedido.
+          Número provisorio, la referencia de entrega se asignará al sincronizar
+          el pedido.
         </Alert>
       )}
 

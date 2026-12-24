@@ -3,7 +3,11 @@ import {
   formatCustomOptionForKitchenPrint,
   getSortedCustomOptionsForPrint,
 } from '@/utils/printCustomOptions.js';
-import { getOrderDisplayNumber, hasProvisionalOrderNumber } from '@/utils/orderReference.js';
+import {
+  formatOrderReference,
+  getOfflineOrderReference,
+  hasProvisionalOrderNumber
+} from '@/utils/orderReference.js';
 // ---------------
 
 const escapeHtml = (value) =>
@@ -37,7 +41,7 @@ const getOrderDateParts = (order = {}) => {
   };
 };
 
-const getOrderNumber = getOrderDisplayNumber;
+const getOrderNumber = formatOrderReference;
 
 const flattenCartItemsByQuantity = (cartItems = []) => {
   if (!Array.isArray(cartItems)) return [];
@@ -132,7 +136,7 @@ export const buildOrderKitchenHtml = (order = {}, options = {}) => {
   <html>
     <head>
       <meta charset="utf-8" />
-      <title>Comanda Pedido #${escapeHtml(orderNumber)}</title>
+      <title>Comanda Pedido ${escapeHtml(orderNumber)}</title>
       <style>
         @page { size: 80mm auto; margin: 0; }
         * { box-sizing: border-box; }
@@ -281,8 +285,9 @@ export const buildOrderKitchenHtml = (order = {}, options = {}) => {
       <main class="cook-order-container">
         <header class="header">
           ${paidLabelHtml}
-          <h1 class="order-number">PEDIDO #${escapeHtml(orderNumber)}</h1>
+          <h1 class="order-number">PEDIDO ${escapeHtml(orderNumber)}</h1>
           ${hasProvisionalOrderNumber(order) ? '<div>Nº PROVISORIO · SIN CONEXIÓN</div>' : ''}
+          ${order.deliveryReference && getOfflineOrderReference(order) ? `<div>Ticket original: ${escapeHtml(getOfflineOrderReference(order))}</div>` : ''}
           <div class="date-time">${escapeHtml(date)} - ${escapeHtml(time)}</div>
           <div class="${escapeHtml(orderTypeClass)}">${escapeHtml(orderType)}</div>
         </header>

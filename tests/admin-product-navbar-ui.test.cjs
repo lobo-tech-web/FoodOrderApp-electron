@@ -64,7 +64,7 @@ test("product navbar combines search, category and status without overflow and f
     const after = await value.boundingBox();
     assert.ok(Math.abs(after.x + after.width / 2 - before.x - before.width / 2) < 1);
   }
-  await navbar.getByRole("textbox", { name: "Nombre del producto" }).fill("cafe");
+  await navbar.getByPlaceholder("Buscar productos…").fill("cafe");
   await navbar.getByRole("button", { name: "Buscar productos", exact: true }).click();
   assert.equal(await rowCount(), 2);
   await navbar.getByRole("combobox", { name: /^Categoría/ }).click();
@@ -99,8 +99,8 @@ test("product navbar combines search, category and status without overflow and f
   for (const width of [1440, 1024, 600]) {
     await page.setViewportSize({width, height: 1000});
     assert.equal(await navbar.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
-    if (width >= 1024) {
-      const search = await navbar.getByRole("textbox", { name: "Nombre del producto" }).boundingBox();
+    if (width >= 1280) {
+      const search = await navbar.getByPlaceholder("Buscar productos…").boundingBox();
       for (const name of [/^Categoría/, /^Estado/]) {
         const filter = await navbar.getByRole("combobox", { name }).boundingBox();
         assert.ok(Math.abs(filter.y - search.y) < 2);

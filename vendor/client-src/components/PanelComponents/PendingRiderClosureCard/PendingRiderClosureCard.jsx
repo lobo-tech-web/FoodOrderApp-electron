@@ -22,7 +22,7 @@ import {
 import { formatCurrency } from "@/utils/orderCalculations.js";
 // ---------------
 
-export const PendingRiderClosureCard = ({ group, rider, onOpenClosure }) => {
+export const PendingRiderClosureCard = ({ group, rider, onOpenClosure, canOperate = true }) => {
   if (!group || !rider) return null;
 
   const riderForClosure = {
@@ -399,6 +399,7 @@ export const PendingRiderClosureCard = ({ group, rider, onOpenClosure }) => {
           variant="outlined"
           color="primary"
           startIcon={<EditNoteIcon />}
+          disabled={!canOperate}
           onClick={() => onOpenClosure(riderForClosure, "draft")}
           sx={{
             fontFamily: "fontFamily.primary",
@@ -412,6 +413,7 @@ export const PendingRiderClosureCard = ({ group, rider, onOpenClosure }) => {
           variant="contained"
           color="success"
           startIcon={<CheckCircleIcon />}
+          disabled={!canOperate}
           onClick={() => onOpenClosure(riderForClosure, "close")}
           sx={{
             fontFamily: "fontFamily.primary",

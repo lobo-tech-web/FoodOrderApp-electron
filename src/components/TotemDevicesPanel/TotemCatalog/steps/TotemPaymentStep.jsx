@@ -18,8 +18,11 @@ import {
 } from "@mui/icons-material";
 // ---------------------
 
+// ---- Utils ----
+import { formatOrderReference } from "@/utils/orderReference.js";
+// ---------------
+
 import { money } from "../totemCart.js";
-import { getOrderDisplayNumber } from "@/utils/orderReference.js";
 
 export const TotemPaymentStep = ({
   checkout,
@@ -107,7 +110,7 @@ export const TotemPaymentStep = ({
               fontWeight={700}
               sx={{ fontFamily: "fontFamily.primary" }}
             >
-              PEDIDO #{getOrderDisplayNumber(checkout.order)}
+              PEDIDO {formatOrderReference(checkout.order)}
             </Typography>
 
             <Typography

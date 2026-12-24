@@ -65,9 +65,10 @@ test("customer ticket and kitchen slip print the same assigned reference, with p
   const kitchen = loadFrontend("utils/printTemplates/orderKitchenTemplate.js");
   const buildKitchen = kitchen.buildOrderKitchenHtml;
   assert.equal(typeof buildKitchen, "function");
-  const order = { id: 702, dailyOrderNumber: 21, deliveryReference: "L-02", cartItems: [], orderType: "RETIRO EN LOCAL" };
+  const order = { id: 702, dailyOrderNumber: 21, deliveryReference: "L-02", clientOfflineOrderNumber: 23, cartItems: [], orderType: "RETIRO EN LOCAL" };
   for (const build of [ticket, buildKitchen]) {
-    assert.match(build(order, { orderIndex: 999 }), /PEDIDO #L-02/);
+    assert.match(build(order, { orderIndex: 999 }), /PEDIDO L - #02/);
+    assert.match(build(order), /Ticket original: OFF-23/);
     assert.match(build({ id: "offline-1", orderIndex: 22, offlineOrder: true }), /PROVISORIO/);
   }
 });

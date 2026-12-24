@@ -132,11 +132,11 @@ test("totem management modals open once, save, retain errors and copy pairing va
   await dialog.getByRole("button", { name: "Cerrar" }).click();
   await dialog.waitFor({ state: "hidden" });
 
-  await page.getByRole("button", { name: "Desactivar", exact: true }).click();
-  await dialog.getByText("DESACTIVAR TÓTEM", { exact: true }).waitFor();
-  await dialog.getByRole("button", { name: "Confirmar", exact: true }).click();
+  await page.getByRole("button", { name: "Desvincular tótem", exact: true }).click();
+  await dialog.getByText("DESVINCULAR TÓTEM", { exact: true }).waitFor();
+  await dialog.getByRole("button", { name: "Desvincular", exact: true }).click();
   await dialog.waitFor({ state: "hidden" });
-  assert.equal(await page.getByRole("button", { name: "Desactivar", exact: true }).isDisabled(), true);
+  assert.equal(await page.getByRole("button", { name: "Desvincular tótem", exact: true }).isDisabled(), true);
 
   // Registering a new device also opens the extracted pairing modal.
   await page.getByRole("textbox", { name: "Nombre del Tótem" }).fill("Nuevo tótem");
