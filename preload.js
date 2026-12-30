@@ -1,7 +1,24 @@
 const { contextBridge, ipcRenderer } = require('electron');
 const isTotemRenderer = process.argv.includes("--lobotech-totem");
 
-if (!isTotemRenderer) {
+const isOrderDisplayRenderer = process.argv.includes('--lobotech-order-display');
+if (isOrderDisplayRenderer) {
+  contextBridge.exposeInMainWorld('orderDisplayAPI', {
+    isDisplay: true,
+    onSessionChanged: callback => {
+      const listener = () => callback();
+      ipcRenderer.on('order-display:session-changed', listener);
+      return () => ipcRenderer.removeListener('order-display:session-changed', listener);
+    },
+  });
+  contextBridge.exposeInMainWorld('secureStorage', {
+    getItem: key => ['user', 'token'].includes(key) ? ipcRenderer.sendSync('secure-storage:get', key) : null,
+    setItem: () => false,
+    removeItem: () => false,
+  });
+}
+
+if (!isTotemRenderer && !isOrderDisplayRenderer) {
   contextBridge.exposeInMainWorld('electronAPI', {
     onNavigate: (callback) => {
       const listener = (_event, path) => callback(path);
@@ -49,7 +66,7 @@ if (!isTotemRenderer) {
   });
 };
 
-contextBridge.exposeInMainWorld("totemAPI", {
+if (!isOrderDisplayRenderer) contextBridge.exposeInMainWorld("totemAPI", {
   getRuntime: () => ipcRenderer.invoke("totem:get-runtime"),
   getStatus: () => ipcRenderer.invoke("totem:get-status"),
   getCatalog: () => ipcRenderer.invoke("totem:get-catalog"),

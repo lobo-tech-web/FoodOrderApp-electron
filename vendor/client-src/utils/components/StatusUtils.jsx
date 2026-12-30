@@ -4,6 +4,7 @@ import {
   FactCheck as FactCheckIcon,
   DeliveryDining as DeliveryDiningIcon,
   CheckCircle as CheckCircleIcon,
+  AlarmOn as ReadyIcon,
   Cancel as CancelIcon,
 } from "@mui/icons-material";
 // ---------------
@@ -11,27 +12,32 @@ import {
 export const statusOptions = [
   {
     value: "PENDIENTE A CONFIRMAR",
-    color: "warning",
+    color: "#ff9800",
     icon: <PendingIcon sx={{ color: "#ff9800" }} />,
   },
   {
     value: "EN PREPARACIÓN",
-    color: "info",
+    color: "#2196f3",
     icon: <FactCheckIcon sx={{ color: "#2196f3" }} />,
   },
   {
+    value: "LISTO PARA ENTREGAR",
+    color: "#ffea00",
+    icon: <ReadyIcon sx={{ color: "#ffea00" }} />,
+  },
+  {
     value: "EN ENVIO",
-    color: "secondary",
+    color: "#9c27b0",
     icon: <DeliveryDiningIcon sx={{ color: "#9c27b0" }} />,
   },
   {
     value: "FINALIZADO",
-    color: "success",
+    color: "#4caf50",
     icon: <CheckCircleIcon sx={{ color: "#4caf50" }} />,
   },
   {
     value: "CANCELADO",
-    color: "error",
+    color: "#f44336",
     icon: <CancelIcon sx={{ color: "#f44336" }} />,
   },
 ];

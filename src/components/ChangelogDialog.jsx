@@ -12,11 +12,20 @@ import {
 
 export const ChangelogDialog = ({ data, open, onClose }) => (
   <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth scroll="paper">
-    <DialogTitle sx={{ fontFamily: "fontFamily.primary", textAlign: "center" }}>
-      Novedades de la versión {data?.version}
+    <DialogTitle
+      sx={{
+        fontFamily: "fontFamily.primary",
+        textAlign: "center",
+        bgcolor: "background.main",
+      }}
+    >
+      NOVEDADES DE LA VERSIÓN {data?.version}
     </DialogTitle>
 
-    <DialogContent dividers>
+    <DialogContent
+      dividers
+      sx={{ borderColor: "primary.main", bgcolor: "background.default" }}
+    >
       <Typography
         sx={{ mb: 2, fontFamily: "fontFamily.secondary", fontWeight: 600 }}
       >
@@ -46,7 +55,7 @@ export const ChangelogDialog = ({ data, open, onClose }) => (
                 sx={{
                   mt: 1,
                   fontFamily: "fontFamily.secondary",
-                  color: "#000",
+                  color: "text.primary",
                 }}
               >
                 {item}
@@ -57,8 +66,13 @@ export const ChangelogDialog = ({ data, open, onClose }) => (
       ))}
     </DialogContent>
 
-    <DialogActions>
-      <Button fullWidth variant="contained" onClick={onClose}>
+    <DialogActions sx={{ bgcolor: "background.main" }}>
+      <Button
+        fullWidth
+        variant="contained"
+        onClick={onClose}
+        sx={{ fontFamily: "fontFamily.primary" }}
+      >
         Entendido
       </Button>
     </DialogActions>

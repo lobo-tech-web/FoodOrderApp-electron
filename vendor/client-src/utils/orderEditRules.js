@@ -1,6 +1,7 @@
 export const ORDER_STATUS = {
     PENDING: 'PENDIENTE A CONFIRMAR',
     PREPARING: 'EN PREPARACIÓN',
+    READY: 'LISTO PARA ENTREGAR',
     SHIPPING: 'EN ENVIO',
     FINISHED: 'FINALIZADO',
     CANCELLED: 'CANCELADO',
@@ -108,7 +109,13 @@ export const getAllowedOrderStatuses = ({
     originalStatus,
     canCancel,
     allowAllStatuses = false,
+    user,
 }) => {
+    if (user?.role === 'staff' && user.staffRole === 'kitchen') {
+        return getAllowedOrderStatuses({ originalStatus, canCancel: false }).filter(status =>
+            [ORDER_STATUS.PREPARING, ORDER_STATUS.READY, ORDER_STATUS.SHIPPING].includes(status));
+    }
+
     if (allowAllStatuses) {
         const statuses = Object.values(ORDER_STATUS);
 
@@ -132,16 +139,18 @@ export const getAllowedOrderStatuses = ({
             ORDER_STATUS.PREPARING,
             ORDER_STATUS.FINISHED,
         ],
-
         [ORDER_STATUS.PREPARING]: [
+            ORDER_STATUS.READY,
             ORDER_STATUS.SHIPPING,
             ORDER_STATUS.FINISHED,
         ],
-
+        [ORDER_STATUS.READY]: [
+            ORDER_STATUS.SHIPPING,
+            ORDER_STATUS.FINISHED,
+        ],
         [ORDER_STATUS.SHIPPING]: [
             ORDER_STATUS.FINISHED,
         ],
-
         [ORDER_STATUS.FINISHED]: [],
         [ORDER_STATUS.CANCELLED]: [],
     };

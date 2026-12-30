@@ -155,8 +155,9 @@ export const ModalEditOrder = ({
       originalStatus,
       canCancel: editCapabilities.canCancel,
       allowAllStatuses: isPrivilegedUser,
+            user: userState.user,
     });
-  }, [originalStatus, editCapabilities.canCancel, isPrivilegedUser]);
+  }, [originalStatus, editCapabilities.canCancel, isPrivilegedUser, userState.user]);
 
   const canSaveOrder = editCapabilities.canModifyAnything;
 

@@ -1,4 +1,26 @@
 {
+  "1.6.14": {
+    "title": "Nueva pantalla de pedidos y mejoras para cocina",
+    "sections": [
+      {
+        "title": "Panel de empleados",
+        "items": [
+          "Los pedidos de cocina se muestran en tarjetas con su número, cliente, tipo de entrega, estado, fecha y hora.",
+          "Al abrir un pedido se consultan sus productos, personalizaciones y comentarios. El listado tiene scroll y los botones de estado permanecen visibles.",
+          "La cocina puede marcar pedidos en preparación, listos para entregar o en envío. La cancelación y finalización quedan reservadas a los roles autorizados.",
+          "Los pedidos pendientes o en preparación muestran el tiempo de espera y un borde rojo al superar los 10 minutos. Los listos, finalizados y cancelados dejan de aparecer en cocina."
+        ]
+      },
+      {
+        "title": "Pantalla de pedidos para el local",
+        "items": [
+          "Nueva ventana independiente desde Pedidos → Pantalla de pedidos, disponible también con Ctrl + Shift + D. Podés moverla manualmente mientras seguís usando el panel.",
+          "Muestra los pedidos en preparación y listos para retirar en dos columnas. Incluye retiro en local, espera en local, para llevar y consumo en el local.",
+          "Se actualiza automáticamente y utiliza la sesión, los colores y las fuentes del tema activo. Los pedidos finalizados o cancelados desaparecen de la pantalla."
+        ]
+      }
+    ]
+  },
   "1.6.13": {
     "title": "Nuevos paneles para empleados y mejoras en pedidos",
     "sections": [

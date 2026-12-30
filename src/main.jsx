@@ -15,6 +15,9 @@ const DesktopRoot = lazy(() =>
   })),
 );
 
+const OrderDisplayRoot = lazy(() => import("./OrderDisplayRoot.jsx"));
+const isOrderDisplay = window.orderDisplayAPI?.isDisplay === true;
+
 const StartupMessage = ({ children }) => (
   <div
     style={{
@@ -72,7 +75,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         fallback={<StartupMessage>Cargando aplicación…</StartupMessage>}
       >
         <HashRouter>
-          <DesktopRoot />
+          {isOrderDisplay ? <OrderDisplayRoot /> : <DesktopRoot />}
         </HashRouter>
       </Suspense>
     </DesktopErrorBoundary>

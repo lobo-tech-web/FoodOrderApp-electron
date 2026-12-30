@@ -22,6 +22,7 @@ import {
   FactCheck as FactCheckIcon,
   DeliveryDining as DeliveryDiningIcon,
   CheckCircle as CheckCircleIcon,
+  AlarmOn as ReadyIcon,
   Cancel as CancelIcon,
   Tune as TuneIcon,
   RestartAlt as RestartAltIcon,
@@ -57,6 +58,12 @@ const ORDER_STATUS_OPTIONS = [
     label: "En preparación",
     color: "#2196f3",
     icon: <FactCheckIcon fontSize="small" />,
+  },
+  {
+    value: "LISTO PARA ENTREGAR",
+    label: "Listo para entregar",
+    color: "#ffea00",
+    icon: <ReadyIcon fontSize="small" />,
   },
   {
     value: "EN ENVIO",
@@ -330,7 +337,7 @@ export const OrderTableFilters = ({
             flex: "1 1 0%",
             minWidth: 0,
             borderRadius: 2,
-            bgcolor: "background.default",
+            bgcolor: "background.paper",
             border: "1px solid",
             borderColor: "divider",
             overflow: "hidden",
@@ -372,7 +379,13 @@ export const OrderTableFilters = ({
                     border: 0,
                     borderRadius: 0,
                     borderBottom: "3px solid",
-                    borderBottomColor: selected ? status.color : "transparent",
+                    borderBottomColor: "transparent",
+                    bgcolor: "transparent",
+                    "&&:hover, &&.Mui-selected, &&.Mui-selected:hover, &&.Mui-focusVisible":
+                      {
+                        bgcolor: "transparent",
+                        borderColor: selected ? status.color : "transparent",
+                      },
                     textTransform: "none",
                     px: 1,
                   }}

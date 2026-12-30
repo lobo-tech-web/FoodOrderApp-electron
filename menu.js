@@ -8,6 +8,7 @@ const setMainMenu = (
   onStartTotem = () => { },
   totemThemeMenu = [],
   totemBackgroundMenu = [],
+  onOpenOrderDisplay = () => { },
 ) => {
   const forcedOffline = Boolean(offlineState.forcedOffline);
   const backendReachable = offlineState.backendReachable !== false;
@@ -27,16 +28,16 @@ const setMainMenu = (
           accelerator: 'CmdOrCtrl+Shift+L',
           click: () => mainWindow.webContents.send('navigate', '/local-orders'),
         },
-        // {
-        //   label: 'Pantalla pedidos',
-        //   accelerator: 'CmdOrCtrl+Shift+D',
-        //   click: () => mainWindow.webContents.send('navigate', '/order-status-display'),
-        // },
         {
           label: 'Panel de control',
           accelerator: 'CmdOrCtrl+Shift+A',
           click: () =>
             mainWindow.webContents.send('navigate', '/control-panel'),
+        },
+        {
+          label: 'Pantalla de pedidos',
+          accelerator: 'CmdOrCtrl+Shift+D',
+          click: onOpenOrderDisplay,
         },
       ],
     },

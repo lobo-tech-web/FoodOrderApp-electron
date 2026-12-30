@@ -7,6 +7,7 @@ const { test } = require("node:test");
 const { buildSync } = require("esbuild");
 
 const root = path.resolve(__dirname, "..");
+const mainRequire = require("node:module").createRequire(path.join(root, "main.js"));
 
 const loadRendererModule = (file) => {
   const result = buildSync({
@@ -137,7 +138,7 @@ const loadMain = async ({ production = false, totem = false } = {}) => {
   const module = { exports: {} };
   vm.runInNewContext(fs.readFileSync(path.join(root, "main.js"), "utf8"), {
     require: (name) =>
-      Object.hasOwn(mockModules, name) ? mockModules[name] : require(name),
+      Object.hasOwn(mockModules, name) ? mockModules[name] : mainRequire(name),
     module,
     __dirname: root,
     process: {

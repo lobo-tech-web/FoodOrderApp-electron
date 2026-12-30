@@ -13,19 +13,21 @@ import {
   LinearProgress,
   Snackbar,
   Typography,
+  ThemeProvider,
 } from "@mui/material";
 // Icons
-import CloudDoneIcon from "@mui/icons-material/CloudDone";
-import CloudOffIcon from "@mui/icons-material/CloudOff";
-import SyncIcon from "@mui/icons-material/Sync";
-import SystemUpdateAltIcon from "@mui/icons-material/SystemUpdateAlt";
+import {
+  CloudDone as CloudDoneIcon,
+  CloudOff as CloudOffIcon,
+  Sync as SyncIcon,
+  SystemUpdateAlt as SystemUpdateAltIcon,
+} from "@mui/icons-material";
 // ---------------------
 
 // ---- Components ----
 import { PrinterConfigModal } from "@/components/PanelComponents/ModalEditOrder/PrinterConfig/PrinterConfigModal.jsx";
 import { AdminLogin } from "./components/AdminLogin/AdminLogin.jsx";
 import { LocalOrders } from "./components/LocalOrders/LocalOrders.jsx";
-import { OrderStatusDisplay } from "./components/OrderStatusDisplay/OrderStatusDisplay.jsx";
 import { ChangelogDialog } from "./components/ChangelogDialog.jsx";
 // --------------------
 
@@ -37,6 +39,7 @@ import { TotemDevicesPanel } from "./components/TotemDevicesPanel/TotemDevicesPa
 // ----------------
 
 // ---- Context ----
+import { useLobotechThemeContext } from "@/context/lobotechThemeContext.js";
 import { useUser } from "@/context/Users.jsx";
 import { useOrders } from "@/context/Orders.jsx";
 // -----------------
@@ -152,10 +155,11 @@ const OfflineStatusIndicator = ({
       }}
     >
       <Icon sx={{ color, fontSize: 20 }} />
+
       <Box>
         <Typography
           sx={{
-            fontFamily: "fontFamily.primary",
+            fontFamily: "fontFamily.secondary",
             fontSize: 12,
             fontWeight: 900,
             lineHeight: 1.1,
@@ -163,6 +167,7 @@ const OfflineStatusIndicator = ({
         >
           {title}
         </Typography>
+
         {pendingOrders > 0 && (
           <Typography
             sx={{
@@ -177,6 +182,7 @@ const OfflineStatusIndicator = ({
           </Typography>
         )}
       </Box>
+
       {forcedOffline ? (
         <Button
           size="small"
@@ -205,9 +211,12 @@ const OfflineStatusIndicator = ({
 };
 
 export const AdminDesktopApp = () => {
+  const { lobotechTheme } = useLobotechThemeContext();
   const { syncOfflineOrders } = useOrders();
+
   const reconnectInProgressRef = useRef(false);
   const tokenRefreshInProgressRef = useRef(false);
+
   const [printerConfigOpen, setPrinterConfigOpen] = useState(false);
   const [updateState, setUpdateState] = useState(null);
   const [changelog, setChangelog] = useState(null);
@@ -551,7 +560,7 @@ export const AdminDesktopApp = () => {
   );
 
   return (
-    <>
+    <ThemeProvider theme={lobotechTheme}>
       <ElectronBridge onOpenPrinterConfig={() => setPrinterConfigOpen(true)} />
       <OfflineStatusIndicator
         status={offlineStatus}
@@ -570,15 +579,6 @@ export const AdminDesktopApp = () => {
         <Route path="/dev-control-panel" element={<DevPanel />} />
         <Route path="/staff-panel" element={<StaffPanel />} />
         <Route path="/local-orders" element={<LocalOrders />} />
-        <Route
-          path="/order-status-display"
-          element={
-            <OrderStatusDisplay
-              businessName={"local"}
-              readyVisibilityMinutes={10}
-            />
-          }
-        />
         <Route path="/totem-devices" element={<TotemDevicesPanel />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
@@ -734,6 +734,6 @@ export const AdminDesktopApp = () => {
           {updateMessage?.message}
         </Alert>
       </Snackbar>
-    </>
+    </ThemeProvider>
   );
 };

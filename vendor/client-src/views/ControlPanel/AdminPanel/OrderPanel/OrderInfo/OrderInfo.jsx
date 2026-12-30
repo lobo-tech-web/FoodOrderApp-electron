@@ -67,6 +67,7 @@ export const OrderInfo = ({
     if (status === "FINALIZADO") return "#4caf50";
     if (status === "CANCELADO") return "#f44336";
     if (status === "EN PREPARACIÓN") return "#2196f3";
+    if (status === "LISTO PARA ENTREGAR") return "#ffea00";
     if (status === "EN ENVIO") return "#9c27b0";
     return "#ff9800";
   };
@@ -602,14 +603,18 @@ export const OrderInfo = ({
       {status && (
         <TableCell align="center">
           <Chip
-            icon={status?.icon || undefined}
             size="small"
+            variant="outlined"
+            icon={status?.icon || undefined}
             label={status?.value || "SIN ESTADO"}
             sx={{
               fontFamily: "fontFamily.primary",
               fontSize: "0.85rem",
-              color: "text.primary",
-              bgcolor: handleColor(order.status),
+              color: handleColor(order.status),
+              borderColor: handleColor(order.status),
+              "&& .MuiSvgIcon-root": {
+                color: handleColor(order.status),
+              },
             }}
           />
         </TableCell>

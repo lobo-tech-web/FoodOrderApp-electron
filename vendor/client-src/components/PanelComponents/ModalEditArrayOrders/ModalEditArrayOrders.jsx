@@ -27,6 +27,7 @@ import {
   FactCheck as FactCheckIcon,
   DeliveryDining as DeliveryDiningIcon,
   CheckCircle as CheckCircleIcon,
+  AlarmOn as ReadyIcon,
   Cancel as CancelIcon,
   Save as SaveIcon,
   AddCircleOutline as AddCircleOutlineIcon,
@@ -50,6 +51,7 @@ import { updateArrayOrderServices } from "@/services/orders.js";
 // ---- Utils ----
 import {
   ORDER_STATUS,
+  isTerminalOrderStatus,
   getAllowedOrderStatuses,
   hasOrderPermission,
 } from "@/utils/orderEditRules.js";
@@ -117,6 +119,13 @@ const statusDisplay = [
     icon: <FactCheckIcon />,
   },
   {
+    value: "LISTO PARA ENTREGAR",
+    label: "LISTO PARA ENTREGAR",
+    description: "El pedido está preparado y espera su entrega.",
+    color: "#ffea00",
+    icon: <ReadyIcon />,
+  },
+  {
     value: "EN ENVIO",
     label: "EN ENVÍO",
     description: "El pedido está asignado para entrega.",
@@ -177,7 +186,9 @@ export const ModalEditArrayOrders = ({
 
   const canCancel = hasOrderPermission(currentUser, "cancel");
 
-  const canEditBulkData = isPrivilegedUser || (isCashOpen && canEdit);
+  const hasLockedOrders = !isPrivilegedUser && showOrders.some(order => isTerminalOrderStatus(order.status));
+
+  const canEditBulkData = isPrivilegedUser || (isCashOpen && canEdit && !hasLockedOrders);
 
   const restaurantId = useMemo(() => {
     if (userState.user?.role === "staff") {
@@ -193,7 +204,7 @@ export const ModalEditArrayOrders = ({
   );
 
   const availableBulkStatuses = useMemo(() => {
-    if (!showOrders.length) {
+    if (!showOrders.length || hasLockedOrders) {
       return [];
     }
 
@@ -204,6 +215,7 @@ export const ModalEditArrayOrders = ({
             originalStatus: order.status,
             canCancel,
             allowAllStatuses: isPrivilegedUser,
+            user: userState.user,
           }),
         ),
     );
@@ -213,7 +225,7 @@ export const ModalEditArrayOrders = ({
         allowedStatuses.has(statusItem.value),
       ),
     );
-  }, [showOrders, canCancel, isPrivilegedUser]);
+  }, [showOrders, canCancel, isPrivilegedUser, userState.user, hasLockedOrders]);
 
   const handlePointsChange = (e) => {
     // Solo permitir números positivos
@@ -226,6 +238,10 @@ export const ModalEditArrayOrders = ({
   const handleSaveChanges = useCallback(async () => {
     if (loading) return;
 
+    if (hasLockedOrders) {
+      showAlert("Los empleados no pueden modificar pedidos cancelados o finalizados", "warning");
+      return;
+    }
     if (!isCashOpen || !canUpdateStatus) {
       showAlert(
         "Necesitas una caja abierta y permisos para modificar estados",
@@ -301,6 +317,7 @@ export const ModalEditArrayOrders = ({
     }
   }, [
     loading,
+    hasLockedOrders,
     isCashOpen,
     canUpdateStatus,
     canCancel,
@@ -650,7 +667,7 @@ export const ModalEditArrayOrders = ({
           color="primary"
           startIcon={<SaveIcon />}
           disabled={
-            showOrders.length === 0 || loading || !canUpdateStatus || !status
+            showOrders.length === 0 || loading || !canUpdateStatus || !isCashOpen || hasLockedOrders || !status
           }
           onClick={handleSaveChanges}
           sx={{

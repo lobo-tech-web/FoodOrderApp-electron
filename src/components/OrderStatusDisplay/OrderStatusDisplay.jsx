@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 // ---- Material UI ----
-import { Box, Chip, Paper, Typography } from "@mui/material";
+import { Alert, Button, Box, Chip, Paper, Typography } from "@mui/material";
 // Icons
 import {
   Restaurant as RestaurantIcon,
@@ -11,41 +11,25 @@ import {
 
 // ---- Utils ----
 import { formatOrderReference } from "@/utils/orderReference.js";
+import { useOrders } from "@/context/Orders.jsx";
+import { useUser } from "@/context/Users.jsx";
+import { useOrderRealtime } from "@/hooks/useOrderRealtime.js";
+import { useOrderPanelData } from "@/hooks/useOrderPanelData.js";
+import { getDateNowDayjs } from "@/utils/clientWorking.js";
+import { hasOrderPermission, ORDER_STATUS } from "@/utils/orderEditRules.js";
 // ---------------
 
-const DEMO_ORDERS = [
-  {
-    id: "demo-1",
-    dailyOrderNumber: 154,
-    orderType: "CONSUMIR EN LOCAL",
-    preparationStatus: "PREPARING",
-  },
-  {
-    id: "demo-2",
-    dailyOrderNumber: 155,
-    orderType: "CONSUMIR EN LOCAL",
-    preparationStatus: "PREPARING",
-  },
-  {
-    id: "demo-3",
-    dailyOrderNumber: 152,
-    orderType: "CONSUMIR EN LOCAL",
-    preparationStatus: "READY",
-    readyAt: new Date().toISOString(),
-  },
-  {
-    id: "demo-4",
-    dailyOrderNumber: 153,
-    orderType: "CONSUMIR EN LOCAL",
-    preparationStatus: "READY",
-    readyAt: new Date().toISOString(),
-  },
+const DISPLAY_ORDER_TYPES = [
+  "RETIRO EN LOCAL",
+  "ESPERA EN LOCAL",
+  "PARA LLEVAR",
+  "CONSUMIR EN LOCAL",
 ];
-
-const DISPLAY_ORDER_TYPES = ["CONSUMIR EN LOCAL"];
 
 const OrderColumn = ({ title, icon, color, orders, emptyText }) => (
   <Paper
+    component="section"
+    aria-label={title}
     elevation={0}
     sx={{
       display: "flex",
@@ -71,7 +55,6 @@ const OrderColumn = ({ title, icon, color, orders, emptyText }) => (
       }}
     >
       {icon}
-
       <Typography
         component="h2"
         sx={{
@@ -120,7 +103,7 @@ const OrderColumn = ({ title, icon, color, orders, emptyText }) => (
               sx={{
                 p: { xs: 1.5, md: 2 },
                 textAlign: "center",
-                bgcolor: "background.default",
+                bgcolor: "background.main",
                 border: "1px solid",
                 borderColor: color,
                 borderRadius: 2,
@@ -145,37 +128,79 @@ const OrderColumn = ({ title, icon, color, orders, emptyText }) => (
   </Paper>
 );
 
-export const OrderStatusDisplay = ({
-  orders = DEMO_ORDERS,
-  businessName = "Tu local",
-  readyVisibilityMinutes = 10,
-}) => {
-  const [now, setNow] = useState(() => Date.now());
+export const OrderStatusDisplay = ({ orders, businessName }) => {
+  const { userState } = useUser();
+  const { filterOrderByDate } = useOrders();
 
+  const user = userState?.user;
+  const restaurantId =
+    orders === undefined && hasOrderPermission(user, "read")
+      ? user?.role === "staff"
+        ? user.restaurantId
+        : user?.id
+      : null;
+
+  const [error, setError] = useState("");
+  const [, setTick] = useState(0);
+
+  // Cambia la consulta al comenzar un nuevo día sin necesitar recargar la pantalla.
   useEffect(() => {
-    const interval = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(interval);
+    const timer = setInterval(() => setTick((value) => value + 1), 30000);
+    return () => clearInterval(timer);
   }, []);
 
-  const visibleOrders = orders.filter(
-    (order) =>
-      DISPLAY_ORDER_TYPES.includes(order.orderType) &&
-      order.status !== "CANCELADO",
+  const { day, month, year } = getDateNowDayjs();
+  const date = `${year}-${month}-${day}`;
+
+  const query = useMemo(
+    () => ({ restaurantId, mode: "date", period: "day", date }),
+    [restaurantId, date],
   );
 
-  const preparingOrders = visibleOrders.filter(
-    (order) => order.preparationStatus === "PREPARING",
-  );
-
-  const readyOrders = visibleOrders.filter((order) => {
-    if (order.preparationStatus !== "READY") return false;
-
-    const readyTime = Date.parse(order.readyAt);
-    const visibilityMs = readyVisibilityMinutes * 60_000;
-
-    // Conserva visibles los pedidos cuyo horario todavía no está disponible.
-    return !Number.isFinite(readyTime) || now - readyTime < visibilityMs;
+  const { notificationVersion, acknowledgeUpdates } = useOrderRealtime({
+    restaurantId,
   });
+
+  const loadOrders = useCallback(
+    async (requested) => {
+      const [year, month, day] = requested.date.split("-");
+      const result = await filterOrderByDate(
+        day,
+        month,
+        year,
+        requested.restaurantId,
+        { updateState: false },
+      );
+      setError("");
+      return result;
+    },
+    [filterOrderByDate],
+  );
+  const loadRiders = useCallback(() => Promise.resolve([]), []);
+  const onError = useCallback(
+    (failure) => setError(failure?.message || String(failure)),
+    [],
+  );
+  const { orders: liveOrders, refresh } = useOrderPanelData({
+    query,
+    loadOrders,
+    loadRiders,
+    onError,
+    onSnapshot: acknowledgeUpdates,
+  });
+  useEffect(() => {
+    if (notificationVersion > 0) refresh({ automatic: true });
+  }, [notificationVersion, refresh]);
+
+  const visibleOrders = (orders ?? liveOrders).filter((order) =>
+    DISPLAY_ORDER_TYPES.includes(order.orderType),
+  );
+  const preparingOrders = visibleOrders.filter(
+    (order) => order.status === ORDER_STATUS.PREPARING,
+  );
+  const readyOrders = visibleOrders.filter(
+    (order) => order.status === ORDER_STATUS.READY,
+  );
 
   return (
     <Box
@@ -198,7 +223,7 @@ export const OrderStatusDisplay = ({
             color: "text.primary",
           }}
         >
-          {businessName}
+          {businessName ?? user?.businessName ?? "PANTALLA DE PEDIDOS"}
         </Typography>
 
         <Typography
@@ -211,6 +236,13 @@ export const OrderStatusDisplay = ({
         </Typography>
       </Box>
 
+      {error && (
+        <Alert severity="warning">
+          No se pudieron actualizar los pedidos. {error}
+          <Button onClick={() => refresh()}>Reintentar</Button>
+        </Alert>
+      )}
+
       <Box
         sx={{
           display: "grid",
@@ -222,15 +254,15 @@ export const OrderStatusDisplay = ({
       >
         <OrderColumn
           title="EN PREPARACIÓN"
-          icon={<RestaurantIcon />}
-          color="warning.main"
+          icon={<RestaurantIcon fontSize="large" />}
+          color="info.main"
           orders={preparingOrders}
           emptyText="Sin pedidos en preparación"
         />
 
         <OrderColumn
-          title="LISTOS PARA RETIRAR"
-          icon={<ReadyIcon />}
+          title="LISTO PARA RETIRAR"
+          icon={<ReadyIcon fontSize="large" />}
           color="success.main"
           orders={readyOrders}
           emptyText="Los pedidos listos aparecerán aquí"
@@ -244,7 +276,7 @@ export const OrderStatusDisplay = ({
           color: "text.secondary",
         }}
       >
-        Cuando aparezca tu número en Listos para retirar, acercate al mostrador.
+        Cuando aparezca tu número en Listo para retirar, acercate al mostrador.
       </Typography>
     </Box>
   );

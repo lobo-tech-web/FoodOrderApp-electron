@@ -20,6 +20,7 @@ let changelogManager;
 
 const { pathToFileURL } = require('url');
 const { setMainMenu } = require('./menu.js');
+const { createOrderDisplayWindow } = require('./order-display-window.js');
 const {
   setupAutoUpdater,
   checkForUpdates,
@@ -49,11 +50,18 @@ const totemManager = createTotemManager(app, safeStorage,
 
 const SECURE_STORAGE_KEYS = new Set(['token', 'user', 'loginCredentials']);
 let mainWindow;
+
+const orderDisplayWindow = createOrderDisplayWindow({
+  BrowserWindow, screen, devServerUrl, directory: __dirname,
+  onError: error => dialog.showErrorBox('No se pudo abrir la pantalla de pedidos', error.message),
+});
+
 let offlineMenuState = {
   forcedOffline: false,
   backendReachable: true,
   pendingOrders: 0,
 };
+
 const printerManager = createPrinterManager(app, BrowserWindow, {
   onKitchenPrint: () => shell.beep(),
   requireConfiguredPrinter: () => isTotemMode,
@@ -265,8 +273,10 @@ const changeTotemBackgroundMode = (mode) => {
 };
 const chooseTotemBackground = async () => {
   if (choosingTotemBackground) return;
+
   choosingTotemBackground = true;
   const window = mainWindow;
+
   try {
     requireBackgroundAdmin();
     const result = await dialog.showOpenDialog(window, {
@@ -274,8 +284,10 @@ const chooseTotemBackground = async () => {
       properties: ["openFile"],
       filters: [{ name: "Imágenes PNG o JPG (hasta 10 MB)", extensions: ["png", "jpg", "jpeg"] }],
     });
+
     if (result.canceled || !result.filePaths?.[0]) return;
     if (window !== mainWindow || window.isDestroyed()) return;
+
     requireBackgroundAdmin();
     totemAppearance.importImage(result.filePaths[0]);
     notifyTotemBackground();
@@ -387,6 +399,7 @@ const refreshMainMenu = () => {
     startTotemMode,
     buildTotemThemeMenu(),
     buildTotemBackgroundMenu(),
+    () => { if (!isTotemMode && mainWindow && !mainWindow.isDestroyed()) void orderDisplayWindow.open(mainWindow); },
   );
 };
 
@@ -435,7 +448,7 @@ const requestTotemExit = async () => {
 };
 
 ipcMain.on('secure-storage:get', (event, key) => {
-  event.returnValue = isAuthorizedAdminEvent(event)
+  event.returnValue = (isAuthorizedAdminEvent(event) || (orderDisplayWindow.isAuthorizedEvent(event) && ['user', 'token'].includes(key)))
     ? getSecureValue(key)
     : null;
 });
@@ -444,12 +457,14 @@ ipcMain.on('secure-storage:set', (event, key, value) => {
   event.returnValue = isAuthorizedAdminEvent(event)
     ? setSecureValue(key, value)
     : false;
+  if (event.returnValue) orderDisplayWindow.notifySessionChanged();
 });
 
 ipcMain.on('secure-storage:remove', (event, key) => {
   event.returnValue = isAuthorizedAdminEvent(event)
     ? removeSecureValue(key)
     : false;
+  if (event.returnValue) orderDisplayWindow.notifySessionChanged();
 });
 
 ipcMain.handle('printers:list', async (event) => {
@@ -751,6 +766,7 @@ const createWindow = async () => {
   });
 
   const createdWindow = mainWindow;
+  createdWindow.on('closed', () => orderDisplayWindow.close());
 
   createdWindow.webContents.on("before-input-event", (event, input) => {
     const exitShortcut =

@@ -4,16 +4,9 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   Alert,
   Box,
-  Checkbox,
   Paper,
   LinearProgress,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
   TablePagination,
-  TableRow,
   Typography,
 } from "@mui/material";
 // -------------------
@@ -30,7 +23,6 @@ import { getRidersByRestaurantServices } from "@/services/riders.js";
 
 // ---- Components ----
 import { StaffOrderActionsBar } from "./StaffOrderActionsBar/StaffOrderActionsBar.jsx";
-import { OrderInfo } from "../../AdminPanel/OrderPanel/OrderInfo/OrderInfo.jsx";
 import { OrderTableFilters } from "../../AdminPanel/OrderPanel/OrderTableFilters/OrderTableFilters.jsx";
 import { OrderStatusIndicator } from "../../AdminPanel/OrderPanel/OrderStatusIndicator/OrderStatusIndicator.jsx";
 import { RiderCountIndicator } from "../../AdminPanel/OrderPanel/RiderCountIndicator/RiderCountIndicator.jsx";
@@ -40,25 +32,19 @@ import { ModalConfirmOrderPaid } from "@/components/PanelComponents/ModalConfirm
 
 // ---- Utils ----
 import { getDateNowDayjs } from "@/utils/clientWorking.js";
-import {
-  filterOrdersByStatuses,
-  getOrderStatusesLabel,
-} from "@/utils/orderStatusFilters.js";
+import { filterOrdersByStatuses } from "@/utils/orderStatusFilters.js";
 import { getConfiguredPaymentMethods } from "@/utils/components/PaymentUtils.jsx";
 import {
+  ORDER_STATUS,
   isTerminalOrderStatus,
   hasOrderPermission,
 } from "@/utils/orderEditRules.js";
 // ---------------
 
-// ---- Styles ----
-const tableHeadStyle = {
-  fontFamily: "fontFamily.primary",
-  bgcolor: "background.paper",
-  color: "primary.main",
-  textAlign: "center",
-  py: 0.5,
-};
+// ---- Shared ----
+import { StaffOrdersTable } from "../shared/StaffOrdersTable.jsx";
+import { StaffOrdersCards } from "../shared/StaffOrdersCards.jsx";
+import { ModalKitchenOrderStatus } from "@/components/PanelComponents/ModalKitchenOrderStatus/ModalKitchenOrderStatus.jsx";
 // ----------------
 
 export const StaffOrderPanel = ({
@@ -125,6 +111,12 @@ export const StaffOrderPanel = ({
 
   const [selectedOrderIds, setSelectedOrderIds] = useState([]);
 
+  const loadStaffRiders = useCallback(
+    (id) =>
+      isKitchen ? Promise.resolve([]) : getRidersByRestaurantServices(id),
+    [isKitchen],
+  );
+
   const {
     orders: allOrders,
     riders: availableRiders,
@@ -136,7 +128,7 @@ export const StaffOrderPanel = ({
   } = useOrderPanelData({
     query,
     loadOrders,
-    loadRiders: getRidersByRestaurantServices,
+    loadRiders: loadStaffRiders,
     autoRefreshEnabled: selectedOrderIds.length === 0,
     onError: onLoadError,
     onSnapshot: acknowledgeUpdates,
@@ -200,12 +192,27 @@ export const StaffOrderPanel = ({
     resetFilterSelection();
   };
 
+  const panelOrders = useMemo(
+    () =>
+      isKitchen
+        ? allOrders.filter(
+            (order) =>
+              ![
+                ORDER_STATUS.READY,
+                ORDER_STATUS.FINISHED,
+                ORDER_STATUS.CANCELLED,
+              ].includes(order.status),
+          )
+        : allOrders,
+    [allOrders, isKitchen],
+  );
+
   const ordersFilteredByType = useMemo(
     () =>
       orderTypeFilter === "TODOS"
-        ? allOrders
-        : allOrders.filter((order) => order.orderType === orderTypeFilter),
-    [allOrders, orderTypeFilter],
+        ? panelOrders
+        : panelOrders.filter((order) => order.orderType === orderTypeFilter),
+    [panelOrders, orderTypeFilter],
   );
 
   const filteredOrders = useMemo(
@@ -227,13 +234,13 @@ export const StaffOrderPanel = ({
   }, [ordersFilteredByType]);
 
   const orderTypeCounts = useMemo(() => {
-    const base = filterOrdersByStatuses(allOrders, statusFilter);
+    const base = filterOrdersByStatuses(panelOrders, statusFilter);
     const counts = { TODOS: base.length };
     base.forEach((order) => {
       counts[order.orderType] = (counts[order.orderType] || 0) + 1;
     });
     return counts;
-  }, [allOrders, statusFilter]);
+  }, [panelOrders, statusFilter]);
 
   const isCashOpen = Boolean(
     cashRegisterId &&
@@ -509,16 +516,18 @@ export const StaffOrderPanel = ({
         }}
       >
         <OrderStatusIndicator
-          totalOrders={allOrders}
+          totalOrders={panelOrders}
           sx={{ flex: "1 1 300px", minWidth: 0 }}
         />
 
-        {availableRiders.length > 0 && effectivePeriod === "day" && (
-          <RiderCountIndicator
-            totalOrders={allOrders}
-            availableRiders={availableRiders}
-          />
-        )}
+        {availableRiders.length > 0 &&
+          effectivePeriod === "day" &&
+          !isKitchen && (
+            <RiderCountIndicator
+              totalOrders={panelOrders}
+              availableRiders={availableRiders}
+            />
+          )}
       </Box>
 
       <Paper
@@ -555,120 +564,40 @@ export const StaffOrderPanel = ({
           onClearFilters={handleClearFilters}
         />
 
-        <TableContainer
-          sx={{
-            maxHeight: isElectronApp
-              ? "none"
-              : { xs: "calc(100vh - 360px)", md: "calc(100vh - 390px)" },
-            minHeight: isElectronApp ? "auto" : 260,
-            overflow: isElectronApp ? "visible" : "auto",
-            border: "1px solid",
-            borderColor: "background.main",
-          }}
-        >
-          {filteredOrders.length > 0 ? (
-            <Table
-              stickyHeader
-              aria-label="collapsible table"
-              sx={{
-                minWidth: 1040,
-                "& .MuiTableCell-stickyHeader": {
-                  top: isElectronApp ? navbarHeight : 0,
-                },
-              }}
-            >
-              <TableHead sx={{ bgcolor: "background.paper" }}>
-                <TableRow>
-                  <TableCell
-                    padding="checkbox"
-                    sx={{ bgcolor: "background.paper" }}
-                  >
-                    <Checkbox
-                      disabled={!isCashOpen || !canUpdateStatus}
-                      indeterminate={
-                        selectedOrdersCheckbox.length > 0 &&
-                        selectedOrdersCheckbox.length < selectableOrders.length
-                      }
-                      checked={
-                        selectableOrders.length > 0 &&
-                        selectedOrdersCheckbox.length ===
-                          selectableOrders.length
-                      }
-                      onChange={handleSelectAll}
-                      sx={{
-                        color: "primary.main",
-                        "&.Mui-checked": {
-                          color: "primary.main",
-                        },
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell sx={tableHeadStyle}>N° PEDIDO</TableCell>
-                  <TableCell sx={tableHeadStyle}>CLIENTE</TableCell>
-                  <TableCell sx={tableHeadStyle}>PUNTOS</TableCell>
-                  <TableCell sx={tableHeadStyle}>PAGO</TableCell>
-                  <TableCell sx={tableHeadStyle}>TOTAL</TableCell>
-                  <TableCell sx={tableHeadStyle}>FECHA/HORA</TableCell>
-                  <TableCell sx={tableHeadStyle}>ENTREGA</TableCell>
-                  <TableCell sx={tableHeadStyle}>ESTADO</TableCell>
-                  <TableCell sx={tableHeadStyle}>MODIFICAR</TableCell>
-                </TableRow>
-              </TableHead>
-
-              <TableBody sx={{ bgcolor: "background.default" }}>
-                {filteredOrders
-                  .slice(
-                    displayedPage * rowsPerPage,
-                    displayedPage * rowsPerPage + rowsPerPage,
-                  )
-                  .map((order) => {
-                    const globalIndex = allOrders.findIndex(
-                      (o) => o.id === order.id,
-                    );
-                    const terminal = isTerminalOrderStatus(order.status);
-
-                    return (
-                      <OrderInfo
-                        key={order.id}
-                        order={order}
-                        globalIndex={globalIndex}
-                        totalInList={allOrders.length}
-                        handleSelectOrders={handleSelectOrders}
-                        selectedOrdersCheckbox={selectedOrdersCheckbox}
-                        handleOpenModal={handleOpenOrderModal}
-                        disableSelection={
-                          !isCashOpen || !canUpdateStatus || terminal
-                        }
-                        disableEdit={false}
-                        onMarkPaid={handleOpenPaymentConfirm}
-                        paymentUpdating={payingOrderId === order.id}
-                      />
-                    );
-                  })}
-              </TableBody>
-            </Table>
-          ) : (
-            <Box sx={{ p: 5, textAlign: "center" }}>
-              <Typography sx={{ fontFamily: "fontFamily.primary" }}>
-                {isRefreshing
-                  ? "CARGANDO PEDIDOS..."
-                  : "NO HAY PEDIDOS CON LOS FILTROS SELECCIONADOS"}
-              </Typography>
-
-              {!isRefreshing && (
-                <Typography
-                  sx={{
-                    fontFamily: "fontFamily.secondary",
-                    color: "primary.main",
-                  }}
-                >
-                  Estado: {getOrderStatusesLabel(statusFilter)} · Entrega:{" "}
-                  {orderTypeFilter}
-                </Typography>
-              )}
-            </Box>
-          )}
-        </TableContainer>
+        {isKitchen ? (
+          <StaffOrdersCards
+            orders={filteredOrders.slice(
+              displayedPage * rowsPerPage,
+              (displayedPage + 1) * rowsPerPage,
+            )}
+            canEditStatus={isCashOpen && canUpdateStatus}
+            onEditStatus={handleOpenOrderModal}
+            isRefreshing={isRefreshing}
+          />
+        ) : (
+          <StaffOrdersTable
+            {...{
+              filteredOrders,
+              allOrders,
+              displayedPage,
+              rowsPerPage,
+              isElectronApp,
+              navbarHeight,
+              isCashOpen,
+              canUpdateStatus,
+              selectedOrdersCheckbox,
+              selectableOrders,
+              handleSelectAll,
+              handleSelectOrders,
+              handleOpenOrderModal,
+              handleOpenPaymentConfirm,
+              payingOrderId,
+              isRefreshing,
+              statusFilter,
+              orderTypeFilter,
+            }}
+          />
+        )}
 
         {filteredOrders.length > 0 && (
           <TablePagination
@@ -700,16 +629,30 @@ export const StaffOrderPanel = ({
         enabledPaymentMethods={getConfiguredPaymentMethods(user)}
       />
 
-      <ModalEditOrder
-        show={openOrderModal}
-        onClose={handleCloseOrderModal}
-        showAlert={showAlert}
-        showOrder={selectedOrder}
-        showOrderIndex={selectedOrderIndex}
-        cashSession={cashSession}
-        cashRegisterId={cashRegisterId}
-        onOrderUpdated={fetchOrders}
-      />
+      {isKitchen ? (
+        <ModalKitchenOrderStatus
+          key={selectedOrder?.id || "closed"}
+          open={openOrderModal}
+          order={selectedOrder}
+          user={user}
+          cashSession={cashSession}
+          cashRegisterId={cashRegisterId}
+          onClose={handleCloseOrderModal}
+          onOrderUpdated={fetchOrders}
+          showAlert={showAlert}
+        />
+      ) : (
+        <ModalEditOrder
+          show={openOrderModal}
+          onClose={handleCloseOrderModal}
+          showAlert={showAlert}
+          showOrder={selectedOrder}
+          showOrderIndex={selectedOrderIndex}
+          cashSession={cashSession}
+          cashRegisterId={cashRegisterId}
+          onOrderUpdated={fetchOrders}
+        />
+      )}
     </Box>
   );
 };

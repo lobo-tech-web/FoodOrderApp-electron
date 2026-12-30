@@ -50,7 +50,7 @@ export const SelectOptionCard = ({
             display: "grid",
             placeItems: "center",
             bgcolor: selected ? color : "rgba(184, 182, 186, 0.12)",
-            color: selected ? "white" : color,
+            color: selected ? "#000" : color,
             flexShrink: 0,
           }}
         >

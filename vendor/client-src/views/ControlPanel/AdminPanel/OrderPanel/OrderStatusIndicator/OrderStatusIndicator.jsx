@@ -6,6 +6,7 @@ import {
   FactCheck as FactCheckIcon,
   DeliveryDining as DeliveryDiningIcon,
   CheckCircle as CheckCircleIcon,
+  AlarmOn as ReadyIcon,
   Cancel as CancelIcon,
 } from "@mui/icons-material";
 // -----------------------
@@ -30,6 +31,12 @@ export const OrderStatusIndicator = ({ totalOrders = [], sx = {} }) => {
           label: "EN PREPARACIÓN",
           color: "#2196f3",
           icon: <FactCheckIcon />,
+        };
+      case "LISTO PARA ENTREGAR":
+        return {
+          label: "LISTO PARA ENTREGAR",
+          color: "#ffea00",
+          icon: <ReadyIcon />,
         };
       case "EN ENVIO":
         return {
