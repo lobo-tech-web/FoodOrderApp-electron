@@ -26,7 +26,7 @@ export const DeliverySection = ({ order, setOrder }) => {
       icon: <StorefrontIcon sx={{ color: "#ff9800" }} />,
     },
     {
-      value: "ESPERA EN LOCAL",
+      value: "PARA LLEVAR",
       icon: <HailIcon sx={{ color: "#2196f3" }} />,
     },
     {

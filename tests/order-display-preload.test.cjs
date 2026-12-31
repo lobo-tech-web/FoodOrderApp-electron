@@ -22,3 +22,22 @@ test('preload de pantalla expone secureStorage de solo lectura, sin credenciales
  listeners.get('order-display:session-changed')();assert.equal(changes,1);
  off();assert.equal(listeners.size,0);
 });
+
+
+test('logo IPC solo acepta la ventana de pantalla y usa archivos elegidos por diálogo nativo', async()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../main.js'),'utf8');
+ let handler,authorized=false,selected={canceled:true,filePaths:[]},imports=0;
+ const appearance={getBackground:()=>({imageUrl:''}),setMode:()=>({imageUrl:''}),importImage:file=>{assert.equal(file,'selected.png');imports++;return {imageUrl:'local-logo'};}};
+ vm.runInNewContext(source.slice(source.indexOf('const orderDisplayAppearance ='),source.indexOf('let offlineMenuState')),{app:{},nativeImage:{},
+  createTotemAppearance:(_app,_image,file)=>{assert.equal(file,'order-display-appearance.json');return appearance;},
+  ipcMain:{handle:(_name,callback)=>{handler=callback;}},orderDisplayWindow:{isAuthorizedEvent:()=>authorized},
+  BrowserWindow:{fromWebContents:()=>({})},dialog:{showOpenDialog:async()=>selected},
+ });
+ await assert.rejects(handler({sender:{}},'get'),/no autorizada/);
+ authorized=true;
+ assert.equal((await handler({sender:{}},'import')).imageUrl,'');assert.equal(imports,0);
+ selected={canceled:false,filePaths:['selected.png']};
+ assert.equal((await handler({sender:{}},'import')).imageUrl,'local-logo');assert.equal(imports,1);
+ assert.equal((await handler({sender:{}},'clear')).imageUrl,'');
+ await assert.rejects(handler({sender:{}},'arbitrary-file-path'),/no válida/);
+});

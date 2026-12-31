@@ -99,8 +99,8 @@ const ORDER_TYPE_OPTIONS = [
     icon: <StorefrontIcon fontSize="small" />,
   },
   {
-    value: "ESPERA EN LOCAL",
-    label: "Espera en local",
+    value: "PARA LLEVAR",
+    label: "Para llevar",
     color: "#9c27b0",
     icon: <HailIcon fontSize="small" />,
   },

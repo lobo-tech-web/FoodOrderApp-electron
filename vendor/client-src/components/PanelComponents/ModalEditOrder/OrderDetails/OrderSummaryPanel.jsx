@@ -24,9 +24,10 @@ import { PrintCookOrder } from "../PrintCookOrder/PrintCookOrder.jsx";
 
 // ---- Utils ----
 import { formatCurrency } from "@/utils/orderCalculations.js";
-import { orderTypeOptions } from "@/utils/components/OrderTypeUtils.jsx";
-import { paymentMethods } from "@/utils/components/PaymentUtils.jsx";
 import { formatDate } from "@/utils/orderAuditUtils.js";
+import { orderTypeOptions } from "@/utils/components/OrderTypeUtils.jsx";
+import { normalizeOrderType } from "@/utils/orderTypes.js";
+import { paymentMethods } from "@/utils/components/PaymentUtils.jsx";
 // ---------------
 
 // ---- Styles ----
@@ -42,9 +43,8 @@ export const OrderSummaryPanel = ({
 }) => {
   const getOrderTypeIcon = (type) => {
     return (
-      orderTypeOptions.find((item) => item.value === type)?.icon || (
-        <TwoWheelerIcon color="info" />
-      )
+      orderTypeOptions.find((item) => item.value === normalizeOrderType(type))
+        ?.icon || <TwoWheelerIcon color="info" />
     );
   };
 

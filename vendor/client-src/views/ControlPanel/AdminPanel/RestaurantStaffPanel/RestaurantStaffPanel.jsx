@@ -204,6 +204,8 @@ const StaffFormFields = ({ form, onChange, isEditing = false }) => {
 };
 
 export const RestaurantStaffPanel = ({ user }) => {
+  const isElectronApp =
+    typeof window !== "undefined" && Boolean(window.electronAPI);
   const { AlertComponent, showAlert } = useAlert();
 
   const [staffList, setStaffList] = useState([]);
@@ -376,7 +378,16 @@ export const RestaurantStaffPanel = ({ user }) => {
   };
 
   return (
-    <Box sx={{ p: { xs: 2, md: 3 } }}>
+    <Box
+      sx={{
+        width: "100%",
+        height: isElectronApp ? "calc(100vh - 112px)" : "auto",
+        overflowY: isElectronApp ? "auto" : "visible",
+        overflowX: isElectronApp ? "auto" : "visible",
+        pr: isElectronApp ? 1 : 0,
+        pb: isElectronApp ? 3 : 0,
+      }}
+    >
       <Paper
         elevation={0}
         sx={{

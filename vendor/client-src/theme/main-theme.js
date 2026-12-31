@@ -166,47 +166,41 @@ export const lobotechAppThemeDarkBlue = createTheme({
 });
 
 
-// LOBOTECH THEME (LIGHT)
+// TORO BURGER (LIGHT)
 export const toroThemeLight = createTheme({
   palette: {
     mode: "light",
     primary: {
-      main: "#004E77", // Naranja mantenido
-      light: "#f8e71c", // Amarillo mantenido
-      dark: "#343a40", // Gris oscuro para contraste
+      main: "#004E77",
+      light: "#337194",
+      dark: "#003650",
+      contrastText: "#FEF5E6",
     },
     secondary: {
-      main: "#6c757d", // Gris medio para secondary
-      dark: "#495057", // Gris más oscuro
+      main: "#526D7A",
+      light: "#748C97",
+      dark: "#344D59",
+      contrastText: "#FEF5E6",
     },
     background: {
-      main: "#fefae0",
-      default: "#fbfbfc",
-      paper: "#ffffff",
-      light: "#dee2e6",
+      main: "#FEF5E6",
+      default: "#F3E8D5",
+      paper: "#FEF5E6",
+      light: "#FFF9EF",
     },
-    button: {
-      shadow: 'rgba(245, 166, 35, 0.12)'
-    },
+    button: { shadow: "rgba(0, 78, 119, 0.14)" },
     text: {
-      primary: "#212529", // Gris oscuro para texto principal
-      secondary: "#6c757d", // Gris medio para texto secundario
-      terciary: "#000", // Negro para texto terciario
+      primary: "#004E77",
+      secondary: "#476477",
+      terciary: "#ffff",
     },
-    loading: {
-      main: "#004E77", // Naranja mantenido
-      background: "#f8f9fa", // Fondo claro para loading
-    },
-    error: {
-      main: "#dc3545", // Rojo mantenido
-    },
-    success: {
-      main: "#28a745", // Verde mantenido
-    },
-    navbarmenu: {
-      background: "#edede9", // Fondo blanco para navbar
-      text: "#004E77", // Texto naranja mantenido
-    },
+    divider: "#D8CCB8",
+    loading: { main: "#004E77", background: "#FEF5E6" },
+    error: { main: "#B5373D" },
+    success: { main: "#28734B" },
+    warning: { main: "#9A5B00" },
+    info: { main: "#004E77" },
+    navbarmenu: { background: "#FEF5E6", text: "#004E77" },
   },
   typography: {
     fontFamily: {

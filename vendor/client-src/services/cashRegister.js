@@ -226,3 +226,10 @@ export const closeCashRegisterSessionService = async (cashSessionId, data) => {
         handleServiceError(error, 'Error al cerrar caja');
     }
 };
+
+export const assignStaffCashRegistersService = async (staffId, data) => {
+    try {
+        const response = await apiWithToken.put(`${apiURLMainCashRegister}/staff/${staffId}/assignment`, { data });
+        return response.data;
+    } catch (error) { handleServiceError(error, 'No se pudo guardar la asignación'); }
+};

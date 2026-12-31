@@ -8,6 +8,7 @@ import {
   getOfflineOrderReference,
   hasProvisionalOrderNumber
 } from '@/utils/orderReference.js';
+import { isTakeawayOrderType } from "../orderTypes.js";
 // ---------------
 
 const escapeHtml = (value) =>
@@ -106,7 +107,7 @@ const getProductsHtml = (order = {}) =>
 
 const getOrderTypeClass = (orderType = '') => {
   if (orderType === 'RETIRO EN LOCAL') return 'order-type order-type-takeaway';
-  if (orderType === 'ESPERA EN LOCAL') return 'order-type order-type-waiting';
+  if (isTakeawayOrderType(orderType)) return 'order-type order-type-waiting';
   return 'order-type';
 };
 

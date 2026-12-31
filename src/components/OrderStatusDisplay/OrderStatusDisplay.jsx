@@ -128,9 +128,12 @@ const OrderColumn = ({ title, icon, color, orders, emptyText }) => (
   </Paper>
 );
 
-export const OrderStatusDisplay = ({ orders, businessName }) => {
+export const OrderStatusDisplay = ({ orders, logoUrl = "" }) => {
   const { userState } = useUser();
   const { filterOrderByDate } = useOrders();
+
+  const [logoFailed, setLogoFailed] = useState(false);
+  useEffect(() => setLogoFailed(false), [logoUrl]);
 
   const user = userState?.user;
   const restaurantId =
@@ -215,16 +218,32 @@ export const OrderStatusDisplay = ({ orders, businessName }) => {
       }}
     >
       <Box sx={{ textAlign: "center" }}>
-        <Typography
-          component="h1"
-          sx={{
-            fontFamily: "fontFamily.primary",
-            fontSize: { xs: 24, md: 36 },
-            color: "text.primary",
-          }}
-        >
-          {businessName ?? user?.businessName ?? "PANTALLA DE PEDIDOS"}
-        </Typography>
+        {logoUrl && !logoFailed ? (
+          <Box
+            component="img"
+            src={logoUrl}
+            alt="Logo del local"
+            onError={() => setLogoFailed(true)}
+            sx={{
+              display: "block",
+              mx: "auto",
+              maxWidth: "min(70vw, 420px)",
+              height: { xs: 64, md: 90 },
+              objectFit: "contain",
+            }}
+          />
+        ) : (
+          <Typography
+            component="h1"
+            sx={{
+              fontFamily: "fontFamily.primary",
+              fontSize: { xs: 24, md: 36 },
+              color: "text.primary",
+            }}
+          >
+            PANTALLA DE PEDIDOS
+          </Typography>
+        )}
 
         <Typography
           sx={{

@@ -36,3 +36,18 @@ test("background is saved locally, survives restart and can switch back to theme
   assert.throws(() => invalidImages.importImage(invalid), /No se pudo leer/);
   assert.equal(invalidImages.getBackground().imageUrl, selected.imageUrl);
 });
+
+
+test('logo de pantalla se conserva localmente y queda aislado del fondo del tótem', t => {
+  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'display-logo-'));
+  t.after(()=>{for(const file of fs.readdirSync(directory))fs.unlinkSync(path.join(directory,file));fs.rmdirSync(directory);});
+  const source=path.join(directory,'logo.png');fs.writeFileSync(source,'test-image');
+  const app={getPath:()=>directory};
+  const nativeImage={createFromPath:()=>({isEmpty:()=>false,getSize:()=>({width:200,height:100}),toPNG:()=>Buffer.from('normalized-png')})};
+  const display=createTotemAppearance(app,nativeImage,'order-display-appearance.json');
+  const saved=display.importImage(source);fs.unlinkSync(source);
+  assert.equal(createTotemAppearance(app,nativeImage,'order-display-appearance.json').getBackground().imageUrl,saved.imageUrl);
+  assert.equal(createTotemAppearance(app,nativeImage).getBackground().hasImage,false);
+  display.setMode('theme');
+  assert.equal(createTotemAppearance(app,nativeImage,'order-display-appearance.json').getBackground().imageUrl,'');
+});

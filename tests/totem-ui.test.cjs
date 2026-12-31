@@ -177,7 +177,10 @@ test(
         assert.ok(overflow.scrollHeight <= overflow.height + 1 && overflow.scrollWidth <= overflow.width + 1, `${viewport.width}x${viewport.height}: ${JSON.stringify(overflow)}`);
       };
       await checkOrderTypeLayout();
-      assert.equal(await orderTypeStep.locator("img").evaluateAll((images) => images.every((image) => image.complete && image.naturalWidth > 0)), true);
+      await page.waitForFunction(() => {
+        const images = [...document.querySelectorAll('[aria-labelledby="totem-order-type-title"] img')];
+        return images.length > 0 && images.every(image => image.complete && image.naturalWidth > 0);
+      });
       await page.emulateMedia({ reducedMotion: "reduce" });
       const takeAway = page.getByRole("button", { name: "Para llevar", exact: true });
       await takeAway.hover();

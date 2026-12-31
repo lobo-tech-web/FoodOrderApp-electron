@@ -88,6 +88,35 @@ git push origin main --follow-tags
 El workflow `.github/workflows/release-windows.yml` crea un GitHub Release con
 el instalador y los metadatos utilizados por `electron-updater`.
 
+## Recuperar una PC que no actualiza
+
+El estado "conectado" del menu indica conexion con la API; no verifica acceso
+a GitHub ni a los servidores que entregan sus instaladores.
+
+1. Antes de reinstalar, conservar `update.log` de la carpeta de datos de la
+   aplicacion en `%APPDATA%` (normalmente `foodorderapp-admin-electron`). El log
+   permite distinguir errores de red, descarga, permisos e instalacion.
+2. Sincronizar los pedidos pendientes y cerrar la aplicacion.
+3. Descargar `LobotechApp-Setup-<version>.exe` de la
+   [ultima version publicada](https://github.com/lobo-tech-web/FoodOrderApp-electron/releases/latest).
+   Ejecutarlo con el mismo usuario y sobre la misma ubicacion y modalidad de
+   instalacion. No hace falta desinstalar ni borrar los datos de la aplicacion.
+4. Abrir la app y comprobar la version en el menu Aplicacion. Si sigue mostrando
+   la anterior, revisar si el acceso directo apunta a otra instalacion.
+
+Si tampoco descarga desde el navegador de esa PC, probar otra red para
+determinar si el bloqueo depende de la conexion. No desactivar el antivirus:
+revisar su historial si registra un bloqueo.
+
+El actualizador muestra el porcentaje durante una descarga manual y avisa
+tras dos minutos de busqueda sin terminar o tres minutos de descarga sin
+avances. El limite de descarga se renueva cuando llegan mas bytes; no limita
+la duracion total de una descarga lenta. Si una consulta no responde, conserva
+el bloqueo de la operacion hasta que termine para evitar descargas simultaneas
+y solicita reiniciar la app. Estos cambios solo se aplican a versiones que
+incluyan este codigo; una PC atascada en una version anterior puede requerir
+el instalador completo.
+
 `npm version patch` cambia, por ejemplo, `1.0.0` a `1.0.1`, crea el commit de
 version y crea el tag `v1.0.1`. No crear otro tag manualmente.
 

@@ -2,21 +2,21 @@ import {
   lobotechAppTheme,
   lobotechAppThemeLight,
   lobotechAppThemeDarkBlue,
-  // toroThemeLight,
+  toroThemeLight,
 } from "./main-theme.js";
 
 export const themes = {
   dark: lobotechAppTheme,
   light: lobotechAppThemeLight,
   darkBlue: lobotechAppThemeDarkBlue,
-  // lightBlue: toroThemeLight,
+  toroBurger: toroThemeLight,
 };
 
 const themeLabels = {
   dark: "Oscuro",
   light: "Claro",
   darkBlue: "Azul Oscuro",
-  // lightBlue: "Azul Claro"
+  toroBurger: "Azul Claro",
 };
 
 export const isValidTheme = (value) =>

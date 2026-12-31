@@ -12,6 +12,7 @@ import { useLobotechThemeContext } from "@/context/lobotechThemeContext.js";
 // -----------------
 
 // ---- Components ----
+import { OrderDisplaySettings } from "./components/OrderStatusDisplay/OrderDisplaySettings.jsx";
 import { OrderStatusDisplay } from "./components/OrderStatusDisplay/OrderStatusDisplay.jsx";
 // --------------------
 
@@ -24,7 +25,9 @@ const readSession = () => {
     return {
       user: JSON.parse(window.secureStorage?.getItem("user") || "{}"),
       token: window.secureStorage?.getItem("token"),
-      theme: localStorage.getItem("lobotechAppTheme"),
+      theme:
+        localStorage.getItem("orderDisplayTheme") ||
+        localStorage.getItem("lobotechAppTheme"),
     };
   } catch {
     return { user: {}, token: null };
@@ -33,6 +36,25 @@ const readSession = () => {
 
 const DisplayContent = ({ session }) => {
   const { lobotechTheme } = useLobotechThemeContext();
+
+  const [logoUrl, setLogoUrl] = useState("");
+  const [appearanceError, setAppearanceError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    window.orderDisplayAPI
+      ?.getAppearance?.()
+      .then((saved) => {
+        if (active) setLogoUrl(saved.imageUrl || "");
+      })
+      .catch(() => {
+        if (active) setAppearanceError("No se pudo cargar el logo local.");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <ThemeProvider theme={lobotechTheme}>
       <CssBaseline />
@@ -42,7 +64,15 @@ const DisplayContent = ({ session }) => {
           <OrderProvider
             key={`${session.user.id}:${session.user.restaurantId || ""}`}
           >
-            <OrderStatusDisplay />
+            <OrderStatusDisplay logoUrl={logoUrl} />
+            <OrderDisplaySettings
+              logoUrl={logoUrl}
+              onLogoChange={(value) => {
+                setLogoUrl(value);
+                setAppearanceError("");
+              }}
+              initialError={appearanceError}
+            />
           </OrderProvider>
         </UserContext.Provider>
       ) : (
@@ -65,16 +95,27 @@ export default function OrderDisplayRoot() {
       if (
         !event.key ||
         ["user", "token", "lobotechAppTheme"].includes(event.key)
-      )
+      ) {
         setSession(readSession());
+      }
     };
-    const unsubscribe = window.orderDisplayAPI?.onSessionChanged?.(() => setSession(readSession()));
+
+    const unsubscribe = window.orderDisplayAPI?.onSessionChanged?.(() =>
+      setSession(readSession()),
+    );
+
     window.addEventListener("storage", update);
-    return () => { window.removeEventListener("storage", update); unsubscribe?.(); };
+    return () => {
+      window.removeEventListener("storage", update);
+      unsubscribe?.();
+    };
   }, []);
 
   return (
-    <LobotechThemeProvider key={session.theme || "default"}>
+    <LobotechThemeProvider
+      storageKey="orderDisplayTheme"
+      initialTheme={session.theme}
+    >
       <DisplayContent session={session} />
     </LobotechThemeProvider>
   );

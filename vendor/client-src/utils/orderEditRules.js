@@ -91,7 +91,7 @@ export const getOrderEditCapabilities = ({
             canEditPermission &&
             !isTerminal,
         canUpdateStatus:
-            hasOpenCash &&
+            (hasOpenCash || (isStaff && user.staffRole === 'kitchen')) &&
             canUpdateStatusPermission &&
             !isTerminal,
         canCancel:

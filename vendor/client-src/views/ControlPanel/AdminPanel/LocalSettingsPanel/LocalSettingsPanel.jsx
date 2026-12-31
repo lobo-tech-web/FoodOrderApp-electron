@@ -53,6 +53,7 @@ import { CustomQRCode } from "@/components/CustomQRCode/CustomQRCode.jsx";
 import { buildLocalSettingsPayload } from "@/utils/userUtils";
 import { writeClipboardText } from "@/utils/clipboard.js";
 import { orderTypeOptions } from "@/utils/components/OrderTypeUtils.jsx";
+import { normalizeEnabledOrderTypes } from "@/utils/orderTypes.js";
 import { paymentMethods } from "@/utils/components/PaymentUtils.jsx";
 import { toPng } from "html-to-image";
 // ---------------
@@ -547,7 +548,7 @@ export const LocalSettingsPanel = ({ user }) => {
         ? user.paymentMethods
         : DEFAULT_PAYMENT_METHODS,
       enabledOrderTypes: Array.isArray(user.enabledOrderTypes)
-        ? user.enabledOrderTypes
+        ? normalizeEnabledOrderTypes(user.enabledOrderTypes)
         : DEFAULT_ORDER_TYPES,
       tablesConfig: Array.isArray(user.tablesConfig) ? user.tablesConfig : [],
       workingHours: normalizeWorkingHoursForUI(user.workingHours),

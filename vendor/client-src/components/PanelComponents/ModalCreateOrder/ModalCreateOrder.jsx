@@ -49,11 +49,6 @@ import { OrderSummary } from "./OrderSummary/OrderSummary.jsx";
 import { ClientSearchModal } from "./ClientSearchModal/ClientSearchModal.jsx";
 import { ClientInfoTab } from "./ClientInfoTab/ClientInfoTab.jsx";
 import { ModalConfirmOrderPaid } from "../ModalConfirmOrderPaid/ModalConfirmOrderPaid.jsx";
-import {
-  buildCartProductForEditing,
-  findCartProduct,
-  replaceCustomizedCartItem,
-} from "@/utils/cartProductEditing.js";
 // --------------------
 
 // ---- TABS ----
@@ -62,9 +57,14 @@ import { OrderDetailsTab } from "./OrderDetailsTab/OrderDetailsTab.jsx";
 
 // ---- UTILS ----
 import { getDateNowDayjs } from "@/utils/clientWorking.js";
-import { getProductOptionsForUI } from "@/utils/migrateCustomOptions.js";
 import { buildOrderKitchenPrinterHtml } from "@/utils/printTemplates/orderKitchenTemplate.js";
 import { buildOrderTicketPrinterHtml } from "@/utils/printTemplates/orderTicketTemplate.js";
+import { getProductOptionsForUI } from "@/utils/migrateCustomOptions.js";
+import {
+  buildCartProductForEditing,
+  findCartProduct,
+  replaceCustomizedCartItem,
+} from "@/utils/cartProductEditing.js";
 import {
   cleanMoneyValue,
   calculateFinalProductPrice,
@@ -74,11 +74,12 @@ import {
 } from "@/utils/orderCalculations.js";
 import { hasOrderPermission } from "@/utils/orderEditRules.js";
 import { getAvailablePaymentMethods } from "@/utils/components/PaymentUtils.jsx";
+import { isTakeawayOrderType } from "@/utils/orderTypes.js";
 // ---------------
 
 const getStatusForOrderType = (orderType, fallbackStatus) => {
   if (orderType === "RETIRO EN LOCAL") return "EN PREPARACIÓN";
-  if (orderType === "ESPERA EN LOCAL") return "FINALIZADO";
+  if (isTakeawayOrderType(orderType)) return "FINALIZADO";
   if (orderType === "DELIVERY") return "EN ENVIO";
 
   return fallbackStatus === "FINALIZADO"
@@ -87,10 +88,11 @@ const getStatusForOrderType = (orderType, fallbackStatus) => {
 };
 
 const shouldPrintCustomerTicket = (orderType) =>
-  orderType === "ESPERA EN LOCAL" || orderType === "DELIVERY";
+  isTakeawayOrderType(orderType) || orderType === "DELIVERY";
 
 const shouldPrintKitchenTicket = (orderType) =>
-  ["RETIRO EN LOCAL", "ESPERA EN LOCAL", "DELIVERY"].includes(orderType);
+  isTakeawayOrderType(orderType) ||
+  ["RETIRO EN LOCAL", "DELIVERY"].includes(orderType);
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -630,7 +632,7 @@ export const ModalCreateOrder = ({
 
   const printCreatedOrder = useCallback(
     async (createdOrder) => {
-      const isLocalWaiting = createdOrder.orderType === "ESPERA EN LOCAL";
+      const isLocalWaiting = isTakeawayOrderType(createdOrder.orderType);
       const ticketOptions = isLocalWaiting
         ? {
             variant: "local-order",
@@ -706,7 +708,7 @@ export const ModalCreateOrder = ({
         return;
       }
 
-      const shouldCreatePaid = order.orderType === "ESPERA EN LOCAL";
+      const shouldCreatePaid = isTakeawayOrderType(order.orderType);
       const isZeroTotal = Math.round(Number(finalOrderTotal || 0) * 100) === 0;
 
       if (shouldCreatePaid && !canMarkPaid) {
@@ -777,8 +779,9 @@ export const ModalCreateOrder = ({
             order.paymentMethod === "COMBINADO" && {
               payments,
             }),
-          ticketVariant:
-            order.orderType === "ESPERA EN LOCAL" ? "local-order" : undefined,
+          ticketVariant: isTakeawayOrderType(order.orderType)
+            ? "local-order"
+            : undefined,
         };
 
         const savedOrder = await addOrder(createData);
@@ -790,8 +793,9 @@ export const ModalCreateOrder = ({
           orderIndex,
           orderNumber: orderIndex,
           number: orderIndex,
-          ticketVariant:
-            order.orderType === "ESPERA EN LOCAL" ? "local-order" : undefined,
+          ticketVariant: isTakeawayOrderType(order.orderType)
+            ? "local-order"
+            : undefined,
         };
 
         await printCreatedOrder(createdOrder);

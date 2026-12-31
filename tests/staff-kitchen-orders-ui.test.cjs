@@ -34,8 +34,8 @@ test('Cocina usa tarjetas y guarda solamente el estado; otros roles conservan la
           ? <OrderTableFilters statusFilter={status} orderTypeFilter={type} statusCounts={{}} orderTypeCounts={{}}
               totalFilteredOrders={0} onStatusChange={setStatus} onOrderTypeChange={setType}
               onClearFilters={() => {setStatus([]);setType('TODOS');}} />
-          : <StaffOrderPanel user={user} cashRegisterId="cash"
-              cashSession={{id:'session',cashRegisterId:'cash',status:'OPEN'}} showAlert={() => {}} />}
+          : <StaffOrderPanel user={user} cashRegisterId={staffRole==='kitchen'?null:"cash"}
+              cashSession={staffRole==='kitchen'?null:{id:'session',cashRegisterId:'cash',status:'OPEN'}} showAlert={() => {}} />}
       </ThemeProvider>;
     }
     createRoot(document.getElementById('root')).render(<MemoryRouter><AdminDesktopProviders><App /></AdminDesktopProviders></MemoryRouter>);
@@ -166,12 +166,12 @@ test('Cocina usa tarjetas y guarda solamente el estado; otros roles conservan la
   await dialog.getByRole('button', {name:/^Guardar (estado|cambios)$/,exact:true}).click();
   await dialog.getByText('Estado no disponible', {exact:true}).waitFor();
   assert.equal(writes.length, 1);
-  assert.deepEqual(writes[0], {updateData:{status:'EN PREPARACIÓN',cashRegisterId:'cash'}});
+  assert.deepEqual(writes[0], {updateData:{status:'EN PREPARACIÓN'}});
   rejectUpdate = false;
   await dialog.getByRole('button', {name:/^Guardar (estado|cambios)$/,exact:true}).click();
   await dialog.waitFor({state:'hidden'});
   assert.equal(writes.length, 2);
-  assert.deepEqual(writes[1], {updateData:{status:'EN PREPARACIÓN',cashRegisterId:'cash'}});
+  assert.deepEqual(writes[1], {updateData:{status:'EN PREPARACIÓN'}});
   await card.getByText('EN PREPARACIÓN', {exact:true}).waitFor();
   await card.getByRole('button',{name:/Cambiar estado/}).click();
   await dialog.getByRole('button',{name:'LISTO PARA ENTREGAR',exact:true}).waitFor();
@@ -183,7 +183,7 @@ test('Cocina usa tarjetas y guarda solamente el estado; otros roles conservan la
 
   await dialog.getByRole('button',{name:/^Guardar (estado|cambios)$/,exact:true}).click();
   await dialog.waitFor({state:'hidden'});
-  assert.deepEqual(writes.at(-1), {updateData:{status:'LISTO PARA ENTREGAR',cashRegisterId:'cash'}});
+  assert.deepEqual(writes.at(-1), {updateData:{status:'LISTO PARA ENTREGAR'}});
   await card.waitFor({state:'hidden'});
   assert.equal(await cards.count(),3);
   await panel.getByRole('button',{name:/^Listos? para entregar/}).click();

@@ -216,7 +216,7 @@ export const initialUpdateUserState = {
     businessSlug: '',
     customDomain: '',
     paymentMethods: ['MERCADO PAGO', 'TRANSFERENCIA', 'EFECTIVO', 'SIN ESPECIFICAR'],
-    enabledOrderTypes: ['RETIRO EN LOCAL', 'CONSUMIR EN LOCAL', 'DELIVERY', 'ESPERA EN LOCAL'],
+    enabledOrderTypes: ['RETIRO EN LOCAL', 'CONSUMIR EN LOCAL', 'DELIVERY', 'PARA LLEVAR'],
     tablesConfig: [],
     status: true,
     role: 'user',

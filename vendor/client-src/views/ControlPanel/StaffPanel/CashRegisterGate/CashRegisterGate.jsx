@@ -135,6 +135,13 @@ export const CashRegisterGate = ({
   const loadCashWorkspace = useCallback(async () => {
     if (!restaurantId) return;
 
+    if (isKitchen) {
+      onCashRegisterChangeRef.current?.(null);
+      onCashSessionChangeRef.current?.(null);
+      setLoading(false);
+      return;
+    }
+
     if (requestInFlightRef.current) return;
     requestInFlightRef.current = true;
 
@@ -178,8 +185,10 @@ export const CashRegisterGate = ({
         (register) => register.id === storedId,
       );
 
-      const defaultRegister = registers.find(
-        (register) => register.isDefault === true,
+      const defaultRegister = registers.find((register) =>
+        user?.role === "staff"
+          ? register.isStaffDefault === true
+          : register.isDefault === true,
       );
 
       const finalRegister =
@@ -204,6 +213,9 @@ export const CashRegisterGate = ({
         finalRegisterId ? sessionsMap[finalRegisterId] || null : null,
       );
     } catch (error) {
+      setCashRegisters([]);
+      onCashRegisterChangeRef.current?.(null);
+      onCashSessionChangeRef.current?.(null);
       showAlertRef.current?.(
         error?.message || "Error al obtener las cajas del local",
         "error",
@@ -212,12 +224,13 @@ export const CashRegisterGate = ({
       requestInFlightRef.current = false;
       setLoading(false);
     }
-  }, [restaurantId, selectedCashRegisterId, user]);
+  }, [restaurantId, selectedCashRegisterId, user, isKitchen]);
 
   const handleSelectRegister = (cashRegisterId) => {
     const register = cashRegisters.find((item) => item.id === cashRegisterId);
 
-    if (!register) return;
+    if (!register || (user?.role === "staff" && cashRegisters.length <= 1))
+      return;
 
     setStoredCashRegisterId({
       user,
@@ -306,7 +319,9 @@ export const CashRegisterGate = ({
   if (cashRegisters.length === 0) {
     return (
       <Alert severity="warning" sx={{ mb: 2 }}>
-        El local no posee cajas activas.
+        {user?.role === "staff"
+          ? "No tenés cajas permitidas activas, solicitá la asignación al administrador."
+          : "El local no posee cajas activas."}
       </Alert>
     );
   }
@@ -363,7 +378,11 @@ export const CashRegisterGate = ({
       <Select
         value={selectedCashRegisterId || ""}
         label="Caja operativa"
-        disabled={saving || Boolean(sessionToClose)}
+        disabled={
+          saving ||
+          Boolean(sessionToClose) ||
+          (user?.role === "staff" && cashRegisters.length <= 1)
+        }
         onChange={(event) => handleSelectRegister(event.target.value)}
         sx={{ fontFamily: "fontFamily.primary" }}
       >
@@ -602,7 +621,11 @@ export const CashRegisterGate = ({
             <Select
               value={selectedCashRegisterId || ""}
               label="Caja operativa"
-              disabled={saving || Boolean(sessionToClose)}
+              disabled={
+                saving ||
+                Boolean(sessionToClose) ||
+                (user?.role === "staff" && cashRegisters.length <= 1)
+              }
               onChange={(event) => handleSelectRegister(event.target.value)}
               sx={{ fontFamily: "fontFamily.primary" }}
             >

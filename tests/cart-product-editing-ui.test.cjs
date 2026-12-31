@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('LocalOrders y ModalCreateOrder editan opciones/comentarios sin duplicar lÃ­neas', {
+test('LocalOrders y ModalCreateOrder editan productos; PARA LLEVAR cobra combinado e imprime ticket y comanda', {
   skip: !process.env.PLAYWRIGHT_MODULE_PATH,
   timeout: 180000,
 }, async t => {
@@ -20,8 +20,9 @@ test('LocalOrders y ModalCreateOrder editan opciones/comentarios sin duplicar lÃ
   page.setDefaultTimeout(15000);
   const errors = [];
   let orderWrites = 0;
+  let createdPayload;
   page.on('pageerror', error => errors.push(error.message));
-  const user = { id: 'admin-test', role: 'admin', status: true, businessName: 'Local test', paymentMethods: ['EFECTIVO'], enabledOrderTypes: ['ESPERA EN LOCAL'] };
+  const user = { id: 'admin-test', role: 'admin', status: true, businessName: 'Local test', paymentMethods: ['EFECTIVO', 'TRANSFERENCIA', 'COMBINADO'], enabledOrderTypes: ['ESPERA EN LOCAL'] };
   const category = { id: 'cat', name: 'Comidas', position: 0 };
   const group = { id: 'extras', name: 'Agregados', type: 'checkbox', status: true,
     items: [{ id: 'cheese', name: 'Queso', extraCost: 200, status: true }, { id: 'bacon', name: 'Bacon', extraCost: 300, status: true }] };
@@ -38,7 +39,11 @@ test('LocalOrders y ModalCreateOrder editan opciones/comentarios sin duplicar lÃ
     if (request.method() !== 'GET') {
       let payload;
       try { payload = request.postDataJSON(); } catch { /* Socket.IO utiliza texto. */ }
-      if (payload?.orderData) orderWrites++;
+      if (payload?.orderData) {
+        orderWrites++;
+        createdPayload=payload.orderData;
+        return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({...createdPayload,id:111,dailyOrderNumber:1,deliveryReference:'L-01'})});
+      }
       return route.fulfill({ status: 400, contentType: 'application/json', body: '{}' });
     }
     let body = [];
@@ -53,7 +58,8 @@ test('LocalOrders y ModalCreateOrder editan opciones/comentarios sin duplicar lÃ
     localStorage.setItem('user', JSON.stringify(user));
     localStorage.setItem('token', `e30.${btoa(JSON.stringify({ ...user, exp: Date.now() / 1000 + 864000 }))}.signature`);
     window.secureStorage = localStorage;
-    window.electronAPI = {};
+    window.__printed=[];
+    window.electronAPI = { printHtml:async(type,html)=>{window.__printed.push({type,html});return {printed:true};} };
     window.totemAPI = { registerThemes: async () => ({ ok: true }), getRuntime: async () => ({ ok: true, mode: 'admin' }) };
   }, user);
   const base = `http://127.0.0.1:${server.httpServer.address().port}`;
@@ -124,4 +130,28 @@ test('LocalOrders y ModalCreateOrder editan opciones/comentarios sin duplicar lÃ
   await page.screenshot({ path: path.resolve('test-artifacts/cart-product-editing/edit-modal.png'), fullPage: true, animations: 'disabled' });
   assert.deepEqual(errors, []);
   assert.equal(orderWrites, 0);
+  await page.keyboard.press('Escape');
+  await page.getByPlaceholder('Ingresa el nombre del cliente').fill('Cliente test');
+  await page.getByPlaceholder('Ingresa el telefono de contacto').fill('1122334455');
+  await page.getByRole('checkbox',{name:'Omitir email',exact:true}).check();
+  await page.getByRole('button',{name:'PARA LLEVAR',exact:true}).click();
+  await page.getByRole('button',{name:'COMBINADO',exact:true}).click();
+  await page.getByRole('button',{name:'CREAR PEDIDO',exact:true}).click();
+  const payment=page.getByRole('dialog').filter({has:page.getByText('CONFIRMAR PAGO',{exact:true})});
+  await payment.waitFor();
+  assert.equal(orderWrites,0);
+  const amounts=payment.getByLabel('IMPORTE',{exact:true});
+  await amounts.nth(0).fill('1300');await amounts.nth(1).fill('1300');
+  await payment.getByRole('button',{name:'MARCAR PAGADO',exact:true}).click();
+  await page.waitForFunction(()=>window.__printed.length===2);
+  assert.equal(orderWrites,1);
+  assert.equal(createdPayload.orderType,'PARA LLEVAR');
+  assert.equal(createdPayload.isPaid,true);
+  assert.equal(createdPayload.status,'FINALIZADO');
+  assert.equal(createdPayload.paymentMethod,'COMBINADO');
+  assert.deepEqual(createdPayload.payments,[{method:'EFECTIVO',amount:'1300.00'},{method:'TRANSFERENCIA',amount:'1300.00'}]);
+  const printed=await page.evaluate(()=>window.__printed);
+  assert.deepEqual(printed.map(row=>row.type),['ticket','kitchen']);
+  for(const document of printed){assert.ok(document.html.includes('PARA LLEVAR'));assert.ok(document.html.includes('L - #01'));}
+  assert.deepEqual(errors,[]);
 });

@@ -651,7 +651,13 @@ export const AdminDesktopApp = () => {
               {updateState.detail}
             </Typography>
           )}
-          {updateIsBusy && <LinearProgress color="primary" />}
+          {updateIsBusy && (
+            <LinearProgress
+              color="primary"
+              variant={Number.isFinite(updateState?.percent) ? "determinate" : "indeterminate"}
+              value={updateState?.percent}
+            />
+          )}
         </DialogContent>
 
         {updateIsReady && (

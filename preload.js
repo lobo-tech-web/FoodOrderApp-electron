@@ -5,12 +5,16 @@ const isOrderDisplayRenderer = process.argv.includes('--lobotech-order-display')
 if (isOrderDisplayRenderer) {
   contextBridge.exposeInMainWorld('orderDisplayAPI', {
     isDisplay: true,
+    getAppearance: () => ipcRenderer.invoke('order-display:appearance', 'get'),
+    importLogo: () => ipcRenderer.invoke('order-display:appearance', 'import'),
+    clearLogo: () => ipcRenderer.invoke('order-display:appearance', 'clear'),
     onSessionChanged: callback => {
       const listener = () => callback();
       ipcRenderer.on('order-display:session-changed', listener);
       return () => ipcRenderer.removeListener('order-display:session-changed', listener);
     },
   });
+
   contextBridge.exposeInMainWorld('secureStorage', {
     getItem: key => ['user', 'token'].includes(key) ? ipcRenderer.sendSync('secure-storage:get', key) : null,
     setItem: () => false,

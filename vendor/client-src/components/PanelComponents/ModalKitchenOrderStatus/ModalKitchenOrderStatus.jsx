@@ -59,7 +59,6 @@ export const ModalKitchenOrderStatus = ({
   order,
   user,
   cashSession,
-  cashRegisterId,
   onClose,
   onOrderUpdated,
   showAlert,
@@ -117,9 +116,7 @@ export const ModalKitchenOrderStatus = ({
     !loadError &&
     user?.role === "staff" &&
     user.staffRole === "kitchen" &&
-    capabilities.canUpdateStatus &&
-    cashRegisterId &&
-    String(cashSession?.cashRegisterId) === String(cashRegisterId),
+    capabilities.canUpdateStatus,
   );
 
   const statuses = getAllowedOrderStatuses({
@@ -142,7 +139,7 @@ export const ModalKitchenOrderStatus = ({
 
     try {
       // El detalle solo se consulta: cocina nunca envía productos, comentarios o importes.
-      await updateOrder(detail.id, { status, cashRegisterId });
+      await updateOrder(detail.id, { status });
       showAlert?.("Estado del pedido actualizado", "success");
       await onOrderUpdated?.();
       onClose();
@@ -443,8 +440,8 @@ export const ModalKitchenOrderStatus = ({
 
           {!canUpdate && (
             <Alert severity="warning">
-              Necesitás permiso para cambiar el estado y una caja abierta. Los
-              pedidos cerrados no pueden modificarse.
+              Necesitás permiso para cambiar el estado, los pedidos cerrados no
+              pueden modificarse.
             </Alert>
           )}
 

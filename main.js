@@ -56,6 +56,33 @@ const orderDisplayWindow = createOrderDisplayWindow({
   onError: error => dialog.showErrorBox('No se pudo abrir la pantalla de pedidos', error.message),
 });
 
+const orderDisplayAppearance = createTotemAppearance(app, nativeImage, 'order-display-appearance.json');
+let importingDisplayLogo = false;
+
+ipcMain.handle('order-display:appearance', async (event, action = 'get') => {
+  if (!orderDisplayWindow.isAuthorizedEvent(event)) throw new Error('Ventana no autorizada');
+  if (action === 'get') return orderDisplayAppearance.getBackground();
+  if (action === 'clear') return orderDisplayAppearance.setMode('theme');
+  if (action !== 'import') throw new Error('Acción no válida');
+  if (importingDisplayLogo) throw new Error('Ya hay una selección de imagen en curso');
+  importingDisplayLogo = true;
+
+  try {
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    const result = await dialog.showOpenDialog(owner, {
+      title: 'Logo de la pantalla de pedidos', properties: ['openFile'],
+      filters: [{ name: 'Imágenes', extensions: ['png', 'jpg', 'jpeg'] }],
+    });
+    if (result.canceled || !result.filePaths[0]) return orderDisplayAppearance.getBackground();
+
+    if (!orderDisplayWindow.isAuthorizedEvent(event)) throw new Error('La ventana ya no está disponible');
+
+    return orderDisplayAppearance.importImage(result.filePaths[0]);
+  } finally {
+    importingDisplayLogo = false;
+  }
+});
+
 let offlineMenuState = {
   forcedOffline: false,
   backendReachable: true,

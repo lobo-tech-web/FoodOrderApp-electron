@@ -14,9 +14,9 @@ import {
   CircularProgress,
   Divider,
   FormControlLabel,
-  IconButton,
   Switch,
   Tooltip,
+  IconButton,
   ToggleButton,
   ToggleButtonGroup,
 } from "@mui/material";
@@ -25,6 +25,7 @@ import {
   Add as AddIcon,
   Edit as EditIcon,
   Refresh as RefreshIcon,
+  PeopleAlt as PeopleAltIcon,
   StarBorder as StarBorderIcon,
   CheckCircle as CheckCircleIcon,
   Cancel as CancelIcon,
@@ -34,6 +35,7 @@ import {
 
 // ---- Components ----
 import { ModalCreateCashRegister } from "@/components/PanelComponents/ModalCreateCashRegister/ModalCreateCashRegister.jsx";
+import { ModalAssignStaffCashRegisters } from "@/components/PanelComponents/ModalAssignStaffCashRegisters/ModalAssignStaffCashRegisters.jsx";
 // --------------------
 
 // ---- Hooks ----
@@ -66,6 +68,8 @@ export const CashRegisterPanel = ({ user }) => {
   const isElectronApp =
     typeof window !== "undefined" && Boolean(window.electronAPI);
   const { AlertComponent, showAlert } = useAlert();
+
+  const [assignmentOpen, setAssignmentOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -300,47 +304,64 @@ export const CashRegisterPanel = ({ user }) => {
               }}
               spacing={2}
             >
-              <Box>
-                <Stack direction="row" spacing={1} alignItems="center">
-                  <PointOfSaleIcon color="primary" />
+              <Stack direction="row" spacing={1}>
+                <Tooltip title="Actualizar cajas">
+                  <Box component="span">
+                    <IconButton
+                      aria-label="Actualizar cajas"
+                      disabled={loading}
+                      onClick={loadCashRegisters}
+                      sx={{ color: "primary.main" }}
+                    >
+                      <RefreshIcon />
+                    </IconButton>
+                  </Box>
+                </Tooltip>
+
+                <Stack direction="column" spacing={1}>
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <PointOfSaleIcon color="primary" />
+
+                    <Typography
+                      sx={{
+                        fontFamily: "fontFamily.primary",
+                        fontSize: 20,
+                        color: "primary.main",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      Cajas del local
+                    </Typography>
+                  </Stack>
 
                   <Typography
                     sx={{
-                      fontFamily: "fontFamily.primary",
-                      fontSize: 20,
-                      color: "primary.main",
-                      textTransform: "uppercase",
+                      mt: 0.5,
+                      fontFamily: "fontFamily.secondary",
+                      color: "text.primary",
+                      fontSize: 14,
                     }}
                   >
-                    Cajas del local
+                    Configurá las cajas disponibles para operar en el local.
                   </Typography>
                 </Stack>
-                <Typography
-                  sx={{
-                    mt: 0.5,
-                    fontFamily: "fontFamily.secondary",
-                    color: "text.primary",
-                    fontSize: 14,
-                  }}
-                >
-                  Configurá las cajas disponibles para operar en el local.
-                </Typography>
-              </Box>
+              </Stack>
 
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={1}
                 width={{ xs: "100%", sm: "auto" }}
               >
-                <Button
-                  variant="outlined"
-                  startIcon={<RefreshIcon />}
-                  onClick={loadCashRegisters}
-                  disabled={loading}
-                  sx={{ fontFamily: "fontFamily.primary" }}
-                >
-                  Actualizar
-                </Button>
+                {user?.role === "admin" && (
+                  <Button
+                    variant="outlined"
+                    startIcon={<PeopleAltIcon />}
+                    onClick={() => setAssignmentOpen(true)}
+                    sx={{ fontFamily: "fontFamily.primary" }}
+                  >
+                    Asignar empleados
+                  </Button>
+                )}
 
                 <Button
                   variant="contained"
@@ -348,7 +369,6 @@ export const CashRegisterPanel = ({ user }) => {
                   onClick={openCreateDialog}
                   sx={{
                     fontFamily: "fontFamily.primary",
-
                     color: "text.terciary",
                   }}
                 >
@@ -638,6 +658,38 @@ export const CashRegisterPanel = ({ user }) => {
                       {register.description || "Sin descripción"}
                     </Typography>
 
+                    {user?.role === "admin" && (
+                      <Box>
+                        <Typography
+                          variant="subtitle2"
+                          sx={{ fontFamily: "fontFamily.secondary", mb: 1 }}
+                        >
+                          Empleados asignados
+                        </Typography>
+
+                        <Stack direction="row" gap={0.5} flexWrap="wrap">
+                          {(register.assignedStaff || []).map((employee) => (
+                            <Chip
+                              key={employee.id}
+                              size="small"
+                              variant="outlined"
+                              label={`${employee.name}${employee.isDefault ? " · Predeterminada" : ""}${employee.status === false ? " · Inactivo" : ""}`}
+                            />
+                          ))}
+
+                          {!register.assignedStaff?.length && (
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                              sx={{ fontFamily: "fontFamily.secondary" }}
+                            >
+                              Sin empleados asignados
+                            </Typography>
+                          )}
+                        </Stack>
+                      </Box>
+                    )}
+
                     <Divider />
 
                     <Stack
@@ -725,6 +777,17 @@ export const CashRegisterPanel = ({ user }) => {
         handleSave={handleSave}
         saving={saving}
       />
+
+      <ModalAssignStaffCashRegisters
+        open={assignmentOpen}
+        onClose={() => setAssignmentOpen(false)}
+        user={user}
+        onSaved={async () => {
+          await loadCashRegisters();
+          showAlert("Asignación actualizada correctamente", "success");
+        }}
+      />
+
       {AlertComponent}
     </Box>
   );

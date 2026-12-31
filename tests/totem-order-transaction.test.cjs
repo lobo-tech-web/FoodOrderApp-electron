@@ -23,6 +23,7 @@ test("shared order creation permits the trusted totem transaction but retains no
       async update(fields) { Object.assign(this, fields); } }),
   };
   const modules = {
+    "../utils/userValidator.js": require("../../FoodOrderApp-api/src/utils/userValidator.js"),
     "../db.js": {
       Orders,
       Users: { findByPk: async () => ({ paymentMethods: ["MERCADO PAGO"] }) },
@@ -89,6 +90,8 @@ test("shared order creation permits the trusted totem transaction but retains no
     { transaction },
   );
   assert.equal(order.orderSource, "TOTEM");
+  assert.equal(order.orderType, "PARA LLEVAR");
+  assert.equal(input.orderType, "ESPERA EN LOCAL");
   assert.equal(order.isPaid, false);
   assert.equal(order.dailyOrderNumber, 1);
   assert.equal(order.deliveryReference, "L-01");

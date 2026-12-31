@@ -1,3 +1,4 @@
+import { normalizeOrderType } from "@/utils/orderTypes.js";
 // ---- Material UI ----
 import {
   Box,
@@ -241,7 +242,7 @@ export const InfoSection = ({
               }}
             >
               {orderTypeOptions.map((type) => {
-                const selected = order.orderType === type.value;
+                const selected = normalizeOrderType(order.orderType) === type.value;
                 return (
                   <OptionButton
                     key={type.value}

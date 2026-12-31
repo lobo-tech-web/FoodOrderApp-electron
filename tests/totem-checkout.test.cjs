@@ -519,13 +519,13 @@ test("webhook HMAC requires the configured shop secret and signed provider ID", 
 });
 
 
-test("totem preserves PARA LLEVAR, dine-in and legacy order types", async () => {
+test("totem normalizes new legacy requests to PARA LLEVAR and preserves dine-in", async () => {
   for (const orderType of ['PARA LLEVAR', 'CONSUMIR EN LOCAL', 'ESPERA EN LOCAL']) {
     const f = fixture();
     const result = await f.controller.createTotemCheckoutController(f.device, {
       ...f.input, paymentMethod: 'EFECTIVO', orderType,
     });
-    assert.equal(result.order.orderType, orderType);
+    assert.equal(result.order.orderType, orderType === 'ESPERA EN LOCAL' ? 'PARA LLEVAR' : orderType);
     assert.equal(result.order.isPaid, false);
   }
 });

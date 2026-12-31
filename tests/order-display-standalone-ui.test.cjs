@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 
-test('Ventana independiente comparte sesión y tema sin modificar la sesión del panel', {
+test('Pantalla comparte sesión pero conserva tema y logo propios sin modificar el panel', {
   skip: !process.env.PLAYWRIGHT_MODULE_PATH,
   timeout: 120000,
 }, async t => {
@@ -48,7 +48,8 @@ test('Ventana independiente comparte sesión y tema sin modificar la sesión del
     localStorage.removeItem('user'); localStorage.removeItem('token');
     window.testSession = {user:JSON.stringify(user),token:`e30.${btoa(JSON.stringify({...user,exp:Date.now()/1000+864000}))}.sig`};
     window.secureStorage={getItem:key=>window.testSession[key]||null,setItem:()=>false,removeItem:()=>false};
-    window.orderDisplayAPI={onSessionChanged:callback=>{window.notifyDisplaySession=callback;return()=>{};}};
+    if(!localStorage.getItem('lobotechAppTheme'))localStorage.setItem('lobotechAppTheme','dark');
+    window.orderDisplayAPI={getAppearance:async()=>({imageUrl:localStorage.getItem('test-logo')||''}),importLogo:async()=>{const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;canvas.getContext('2d').fillRect(0,0,4,4);const imageUrl=canvas.toDataURL('image/png');localStorage.setItem('test-logo',imageUrl);return {imageUrl};},clearLogo:async()=>{localStorage.removeItem('test-logo');return {imageUrl:''};},onSessionChanged:callback=>{window.notifyDisplaySession=callback;return()=>{};}};
   },user);
   let reads=0;
   await page.route('**/*',async route=>{
@@ -71,9 +72,28 @@ test('Ventana independiente comparte sesión y tema sin modificar la sesión del
     }
   }
   assert.equal(await page.getByText('Dato privado').count(),0);
-  const before=await preparing.evaluate(el=>getComputedStyle(el).backgroundColor);
+  await page.getByRole('button',{name:'Personalizar pantalla',exact:true}).click();
+  const settings=page.getByRole('dialog');
+  await settings.locator('#order-display-theme').click();
+  await page.getByRole('option',{name:/^(Toro Burger|Azul Claro)$/,exact:true}).click();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('lobotechAppTheme')),'dark');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('orderDisplayTheme')),'toroBurger');
+  await settings.getByRole('button',{name:'Cargar logo',exact:true}).click();
+  await page.locator('img[alt="Logo del local"]').waitFor();
+  assert.equal(await page.getByRole('heading',{name:'PANTALLA DE PEDIDOS',exact:true}).count(),0);
+  await settings.getByRole('button',{name:'Cerrar',exact:true}).click();
+  assert.equal(await page.getByRole('heading',{name:'PANTALLA DE PEDIDOS',exact:true}).count(),0);
+  const color=await preparing.evaluate(el=>getComputedStyle(el).backgroundColor);
+  assert.equal(color,'rgb(254, 245, 230)');
   await page.evaluate(()=>{localStorage.setItem('lobotechAppTheme','light');window.dispatchEvent(new StorageEvent('storage',{key:'lobotechAppTheme'}));});
-  await page.waitForFunction(before=>document.querySelector('section') && getComputedStyle(document.querySelector('section')).backgroundColor!==before,before);
+  assert.equal(await preparing.evaluate(el=>getComputedStyle(el).backgroundColor),color);
+  await page.reload();
+  await page.locator('img[alt="Logo del local"]').waitFor();
+  assert.equal(await preparing.evaluate(el=>getComputedStyle(el).backgroundColor),color);
+  await page.getByRole('button',{name:'Personalizar pantalla',exact:true}).click();
+  await settings.getByRole('button',{name:'Remover logo',exact:true}).click();
+  await settings.getByRole('button',{name:'Cerrar',exact:true}).click();
+  await page.getByRole('heading',{name:'PANTALLA DE PEDIDOS',exact:true}).waitFor();
   await page.evaluate(()=>{window.testSession={};window.notifyDisplaySession();});
   await page.getByText('Iniciá sesión en la ventana principal con permiso para consultar pedidos.',{exact:true}).waitFor();
   assert.equal(await page.getByRole('region',{name:'EN PREPARACIÓN',exact:true}).count(),0);

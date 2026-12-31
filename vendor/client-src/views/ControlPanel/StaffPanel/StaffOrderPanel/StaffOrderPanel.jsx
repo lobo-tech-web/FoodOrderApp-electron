@@ -570,7 +570,7 @@ export const StaffOrderPanel = ({
               displayedPage * rowsPerPage,
               (displayedPage + 1) * rowsPerPage,
             )}
-            canEditStatus={isCashOpen && canUpdateStatus}
+            canEditStatus={canUpdateStatus}
             onEditStatus={handleOpenOrderModal}
             isRefreshing={isRefreshing}
           />

@@ -6,6 +6,8 @@ const path = require('path');
 
 const INITIAL_UPDATE_CHECK_DELAY_MS = 1000;
 const UPDATE_INTERVAL_MS = 4 * 60 * 60 * 1000;
+const UPDATE_CHECK_TIMEOUT_MS = 2 * 60 * 1000;
+const DOWNLOAD_STALL_TIMEOUT_MS = 3 * 60 * 1000;
 
 const UPDATE_FEED = {
   provider: 'github',
@@ -23,6 +25,21 @@ let manualCheckRequested = false;
 let errorReported = false;
 let updateWindow = null;
 let startupNoticeShown = false;
+let activeOperation = null;
+
+const armUpdateTimeout = (operation, delay) => {
+  clearTimeout(operation.timer);
+  operation.timer = setTimeout(() => {
+    if (activeOperation !== operation || pendingUpdate) return;
+    operation.failure = new Error(
+      'La actualizacion dejo de responder. Cierra y vuelve a abrir la aplicacion para reintentar. ' +
+      'Si persiste, instala la version completa desde GitHub y comparte el archivo update.log de la carpeta de datos de la aplicacion.'
+    );
+    writeUpdateLog(`update timed out. phase=${operation.phase}`, operation.failure);
+    reportUpdateError(operation.failure);
+    operation.cancellationToken?.cancel();
+  }, delay);
+};
 
 autoUpdater.autoDownload = true;
 // Instalar únicamente mediante una confirmación explícita en la interfaz.
@@ -126,8 +143,13 @@ const checkForUpdates = async (
     if (manual) {
       manualCheckRequested = true;
       sendUpdateStatus(mainWindow, {
-        status: 'downloading', mode: 'manual',
-        message: 'Ya hay una busqueda o descarga de actualizaciones en curso.',
+        status: activeOperation?.failure ? 'error' : activeOperation?.phase === 'downloading' ? 'downloading' : 'checking',
+        mode: 'manual',
+        message: activeOperation?.failure
+          ? 'La actualizacion dejo de responder.'
+          : 'Ya hay una busqueda o descarga de actualizaciones en curso.',
+        detail: activeOperation?.failure?.message,
+        ...(!activeOperation?.failure && activeOperation?.progress),
       });
     }
     return null;
@@ -137,6 +159,9 @@ const checkForUpdates = async (
   manualCheckRequested = manual;
   errorReported = false;
   checkingForUpdates = true;
+  const operation = { phase: 'checking', timer: null, transferred: 0 };
+  activeOperation = operation;
+  armUpdateTimeout(operation, UPDATE_CHECK_TIMEOUT_MS);
   writeUpdateLog(`checking for updates. mode=${mode} currentVersion=${app.getVersion()}`);
 
   if (manual) {
@@ -145,6 +170,13 @@ const checkForUpdates = async (
 
   try {
     const result = await autoUpdater.checkForUpdates();
+    operation.cancellationToken = result?.cancellationToken;
+    // Una consulta tardia puede iniciar la descarga despues del aviso de timeout.
+    if (operation.failure) operation.cancellationToken?.cancel();
+    else if (result?.downloadPromise) {
+      operation.phase = 'downloading';
+      armUpdateTimeout(operation, DOWNLOAD_STALL_TIMEOUT_MS);
+    }
 
     // La consulta finaliza antes de la descarga. Mantener el bloqueo hasta completarla.
     await result?.downloadPromise;
@@ -153,6 +185,8 @@ const checkForUpdates = async (
     reportUpdateError(error);
     return null;
   } finally {
+    clearTimeout(operation.timer);
+    activeOperation = null;
     checkingForUpdates = false;
     manualCheckRequested = false;
     activeCheckMode = 'background';
@@ -220,6 +254,27 @@ const setupAutoUpdater = (mainWindow) => {
   });
 
   autoUpdater.on('error', reportUpdateError);
+
+  autoUpdater.on('download-progress', (progress) => {
+    const operation = activeOperation;
+    if (!operation || operation.failure) return;
+    const percent = Math.min(100, Math.max(0, Number(progress.percent) || 0));
+    operation.progress = {
+      percent, transferred: progress.transferred, total: progress.total,
+      bytesPerSecond: progress.bytesPerSecond,
+    };
+    if (progress.transferred > operation.transferred) {
+      operation.transferred = progress.transferred;
+      operation.phase = 'downloading';
+      armUpdateTimeout(operation, DOWNLOAD_STALL_TIMEOUT_MS);
+    }
+    if (manualCheckRequested) {
+      sendUpdateStatus(updateWindow, {
+        status: 'downloading', mode: 'manual', ...operation.progress,
+        message: `Descargando actualizacion: ${Math.floor(percent)}%`,
+      });
+    }
+  });
 
   autoUpdater.on('update-downloaded', (info) => {
     const version = String(info.version || '').replace(/^v/, '');

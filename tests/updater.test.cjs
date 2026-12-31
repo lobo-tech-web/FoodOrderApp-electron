@@ -16,7 +16,9 @@ function fixture(files = new Map(), version = '1.6.10') {
   const module = { exports: {} };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../updater.js'), 'utf8'), {
     module, process: { execPath: 'C:/app/LobotechApp.exe' },
-    setTimeout: (callback) => timers.push(callback), setInterval: () => {},
+    setTimeout: (callback, delay) => { callback.delay = delay; timers.push(callback); return callback; },
+    clearTimeout: (callback) => { const index = timers.indexOf(callback); if (index >= 0) timers.splice(index, 1); },
+    setInterval: () => {},
     require: (name) => ({
       electron: { app: { isPackaged: true, getVersion: () => version, getPath: () => '/test' }, dialog: {} },
       'electron-updater': { autoUpdater: updater }, path,
@@ -141,6 +143,62 @@ test('download events for the running version are ignored', () => {
   f.updater.emit('update-downloaded', { version: 'v1.6.10' });
   assert.equal(readyMessages(f).length, 0);
   assert.equal(f.api.installDownloadedUpdate().reason, 'not-ready');
+});
+
+test('a stalled check reports an error and keeps one operation until the underlying check settles', async () => {
+  const f = fixture(), query = deferred();
+  f.updater.check = () => query.promise;
+  const check = f.api.checkForUpdates(f.window, { manual: true });
+  f.timers.find(timer => timer.delay === 120000)();
+  assert.equal(f.messages.at(-1).status, 'error');
+  assert.match(f.messages.at(-1).detail, /update.log/);
+  await f.api.checkForUpdates(f.window, { manual: true });
+  assert.equal(f.messages.at(-1).status, 'error');
+  assert.equal(f.checks(), 1);
+  let cancelled = false;
+  query.resolve({ cancellationToken: { cancel: () => { cancelled = true; } }, downloadPromise: Promise.resolve() });
+  await check;
+  assert.equal(cancelled, true);
+  f.updater.check = () => f.updater.emit('update-not-available');
+  await f.api.checkForUpdates(f.window, { manual: true });
+  assert.equal(f.checks(), 2);
+  assert.equal(f.messages.at(-1).status, 'not-available');
+});
+
+test('download progress extends the inactivity deadline only when bytes advance and a stall cancels the download', async () => {
+  const f = fixture(), download = deferred();
+  let cancelled = false;
+  f.updater.check = () => ({
+    downloadPromise: download.promise,
+    cancellationToken: { cancel: () => { cancelled = true; download.reject(new Error('cancelled')); } },
+  });
+  const check = f.api.checkForUpdates(f.window, { manual: true });
+  await Promise.resolve();
+  const firstDeadline = f.timers.find(timer => timer.delay === 180000);
+  f.updater.emit('download-progress', { percent: 25, transferred: 25, total: 100, bytesPerSecond: 10 });
+  assert.equal(f.messages.at(-1).percent, 25);
+  const nextDeadline = f.timers.find(timer => timer.delay === 180000);
+  assert.notEqual(firstDeadline, nextDeadline);
+  f.updater.emit('download-progress', { percent: 25, transferred: 25, total: 100 });
+  assert.equal(f.timers.find(timer => timer.delay === 180000), nextDeadline);
+  nextDeadline();
+  await check;
+  assert.equal(cancelled, true);
+  assert.equal(f.messages.filter(message => message.status === 'error').length, 1);
+});
+
+test('a manual check joining a background download receives its latest progress', async () => {
+  const f = fixture(), download = deferred();
+  f.updater.check = () => ({ downloadPromise: download.promise });
+  const check = f.api.checkForUpdates(f.window);
+  await Promise.resolve();
+  f.updater.emit('download-progress', { percent: 60, transferred: 60, total: 100 });
+  assert.equal(f.messages.length, 0);
+  await f.api.checkForUpdates(f.window, { manual: true });
+  assert.equal(f.messages.at(-1).percent, 60);
+  assert.equal(f.messages.at(-1).status, 'downloading');
+  download.resolve();
+  await check;
 });
 
 test('after installing the offered version, real library version checks reject it on startup and on manual checks', async () => {
